@@ -1,0 +1,59 @@
+:root {
+  /* Institutional Palette */
+  --cr-navy-deep: #060A12;
+  --cr-navy-dark: #0B1325;
+  --cr-navy-mid: #0F172A;
+  --cr-navy-surface: #1E293B;
+  --cr-navy-border: #334155;
+  
+  /* Financial Document Surfaces */
+  --cr-surface-bg: #090E1A;
+  --cr-panel-bg: #0D1629;
+  --cr-panel-card: #131F37;
+  --cr-border-subtle: #1E2D4A;
+  --cr-border-strong: #2B3E63;
+  --cr-border-highlight: #3B527D;
+  
+  /* Financial Light Document Secondary Mode */
+  --cr-paper-bg: #F8FAFC;
+  --cr-paper-surface: #FFFFFF;
+  --cr-paper-border: #E2E8F0;
+  
+  /* Semantic Banking Colors */
+  --cr-emerald: #059669;
+  --cr-emerald-light: #10B981;
+  --cr-emerald-bg: rgba(5, 150, 105, 0.12);
+  --cr-emerald-border: rgba(16, 185, 129, 0.3);
+  
+  --cr-amber: #D97706;
+  --cr-amber-light: #F59E0B;
+  --cr-amber-bg: rgba(217, 119, 6, 0.12);
+  --cr-amber-border: rgba(245, 158, 11, 0.3);
+  
+  --cr-crimson: #DC2626;
+  --cr-crimson-light: #EF4444;
+  --cr-crimson-bg: rgba(220, 38, 38, 0.12);
+  --cr-crimson-border: rgba(239, 68, 68, 0.3);
+  
+  --cr-cobalt: #2563EB;
+  --cr-cobalt-light: #3B82F6;
+  --cr-cobalt-bg: rgba(37, 99, 235, 0.12);
+  --cr-cobalt-border: rgba(59, 130, 246, 0.3);
+  
+  --cr-slate-muted: #64748B;
+  --cr-slate-bg: rgba(100, 116, 139, 0.12);
+  --cr-slate-border: rgba(148, 163, 184, 0.2);
+
+  /* Text Colors */
+  --cr-text-primary: #F8FAFC;
+  --cr-text-secondary: #94A3B8;
+  --cr-text-tertiary: #64748B;
+  --cr-text-inverse: #0F172A;
+  
+  /* Typography */
+  --cr-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --cr-font-mono: 'IBM Plex Mono', monospace;
+
+  /* Focus & Focus Outline */
+  --cr-focus-ring: 0 0 0 2px #3B82F6;
+}
