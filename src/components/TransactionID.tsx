@@ -38,7 +38,7 @@ export const TransactionID: React.FC<TransactionIDProps> = ({ id, onSelect, show
         }}
         title="Copy transaction ID"
       >
-        {copied ? <Check size={11} color="var(--cr-emerald-light)" /> : <Copy size={10} style={{ opacity: 0.6 }} />}
+        {copied ? <Check size={11} color="#000000" /> : <Copy size={10} style={{ opacity: 0.6 }} />}
       </button>
     </span>
   );

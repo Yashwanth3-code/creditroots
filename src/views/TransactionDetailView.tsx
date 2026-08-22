@@ -1,25 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FinancialStatus } from '../types';
 import { transactionService } from '../services/transactionService';
+import { verificationAgentService } from '../services/verificationAgentService';
 import { SectionHeader } from '../components/SectionHeader';
 import { FinancialStatusBadge } from '../components/FinancialStatusBadge';
-import { TransactionAmount } from '../components/TransactionAmount';
 import { TransactionID } from '../components/TransactionID';
-import { EvidenceBadge } from '../components/EvidenceBadge';
-import { VerificationStatus } from '../components/VerificationStatus';
-import { Timeline, TimelineItem } from '../components/Timeline';
+import { VerificationProgressTracker } from '../components/charts/VerificationProgressTracker';
+import { EvidenceNetworkGraph } from '../components/charts/EvidenceNetworkGraph';
 import { ActionButton } from '../components/ActionButton';
 import { 
   ArrowLeft, 
-  Calendar, 
-  User, 
   Building2, 
-  CreditCard, 
   Key, 
-  FileText, 
-  Receipt,
-  AlertTriangle,
-  PieChart
+  AlertTriangle, 
+  PieChart, 
+  Cpu, 
+  Activity, 
+  ShieldCheck, 
+  CheckCircle2 
 } from 'lucide-react';
 
 interface TransactionDetailViewProps {
@@ -33,48 +31,73 @@ export const TransactionDetailView: React.FC<TransactionDetailViewProps> = ({
   onBackToLedger,
   onSelectTransaction
 }) => {
+  const [showFingerprint, setShowFingerprint] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [confirmationNotice, setConfirmationNotice] = useState<string | null>(null);
+  const [, setTick] = useState(0);
+
   const transaction = transactionService.getTransactionById(transactionId);
 
-  // Fallback for invalid transaction ID
+  const handleRunAgentVerification = async () => {
+    if (!transaction || isVerifying) return;
+    setIsVerifying(true);
+    try {
+      await verificationAgentService.runVerificationJob(transaction.id);
+      setTick(t => t + 1);
+    } catch (err) {
+      console.error('Agent verification failed:', err);
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleConfirmLoan = () => {
+    if (!transaction) return;
+    transactionService.updateTransactionStatus(transaction.id, 'CERTIFIED', 'VERIFIED');
+    setConfirmationNotice('Loan agreement successfully confirmed and committed to the CreditRoots ledger.');
+    setTick(t => t + 1);
+  };
+
+  const handleDisputeLoan = () => {
+    if (!transaction) return;
+    transactionService.updateTransactionStatus(transaction.id, 'DISPUTED', 'REQUIRES_REVIEW');
+    setConfirmationNotice('Loan details flagged as disputed. An underwriting desk investigator has been assigned.');
+    setTick(t => t + 1);
+  };
+
   if (!transaction) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
         <SectionHeader
           title="TRANSACTION RECORD"
           tag="NOT FOUND"
           actions={
-            <ActionButton variant="secondary" icon={<ArrowLeft size={12} />} onClick={onBackToLedger}>
+            <ActionButton variant="secondary" icon={<ArrowLeft size={13} />} onClick={onBackToLedger}>
               RETURN TO LEDGER
             </ActionButton>
           }
         />
 
-        <div className="cr-route-placeholder" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
-          <div style={{ color: 'var(--cr-amber-light)', display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
-            <AlertTriangle size={32} />
-          </div>
-          <h2 className="cr-placeholder-title" style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>
-            TRANSACTION NOT FOUND
+        <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', textAlign: 'center', padding: '3.5rem 1.5rem', boxShadow: 'var(--cr-card-shadow)' }}>
+          <AlertTriangle size={36} style={{ margin: '0 auto 0.75rem auto', color: '#DC2626' }} />
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '0.5rem' }}>
+            TRANSACTION RECORD NOT FOUND
           </h2>
-          <p className="cr-placeholder-desc" style={{ margin: '0 auto 1.5rem auto' }}>
-            No financial record matching Transaction ID <code style={{ color: 'var(--cr-cobalt-light)', fontFamily: 'var(--cr-font-mono)' }}>"{transactionId}"</code> was found in the CreditRoots ledger network.
+          <p style={{ fontSize: '0.78rem', color: 'var(--cr-text-secondary)', marginBottom: '1.5rem' }}>
+            No financial record matching Transaction ID <code style={{ fontFamily: 'var(--cr-font-mono)', fontWeight: 700 }}>"{transactionId}"</code> was found in the CreditRoots ledger network.
           </p>
-          <div>
-            <ActionButton variant="primary" icon={<ArrowLeft size={12} />} onClick={onBackToLedger}>
-              RETURN TO LEDGER DIRECTORY
-            </ActionButton>
-          </div>
+          <ActionButton variant="primary" icon={<ArrowLeft size={13} />} onClick={onBackToLedger}>
+            RETURN TO LEDGER DIRECTORY
+          </ActionButton>
         </div>
       </div>
     );
   }
 
-  // Calculate dynamic loan balance if this is a loan
   const isLoan = transaction.type === 'INFORMAL_LOAN';
   const balanceData = isLoan ? transactionService.calculateOutstandingBalance(transaction.id) : null;
   const relatedRepayments = isLoan ? transactionService.getRepaymentsForLoan(transaction.id) : [];
 
-  // Map TransactionStatus to UI FinancialStatus
   const mapStatusToFinancialStatus = (status: string): FinancialStatus => {
     switch (status) {
       case 'CERTIFIED': return 'CERTIFIED';
@@ -86,315 +109,367 @@ export const TransactionDetailView: React.FC<TransactionDetailViewProps> = ({
     }
   };
 
-  // Construct financial lifecycle timeline
-  const timelineItems: TimelineItem[] = [
-    {
-      id: 'step-1',
-      timestamp: `${transaction.transactionDate} 09:00:00 UTC`,
-      title: `${transaction.type.replace('_', ' ')} RECORDED`,
-      subtitle: `Reference: ${transaction.reference} via ${transaction.paymentMethod}`,
-      status: 'VERIFIED',
-      detail: `Counterparties: ${transaction.borrowerName} (Borrower) → ${transaction.lenderName} (Lender)`
-    },
-    {
-      id: 'step-2',
-      timestamp: `${transaction.transactionDate} 09:01:15 UTC`,
-      title: 'DETERMINISTIC FINGERPRINT GENERATED',
-      subtitle: `SHA-256 Audit Digest Computed`,
-      status: 'CERTIFIED',
-      detail: `Digest: ${transaction.fingerprint.substring(0, 32)}...`
-    },
-    {
-      id: 'step-3',
-      timestamp: `${transaction.createdAt}`,
-      title: `EVIDENCE STATUS: ${transaction.evidenceStatus.replace('_', ' ')}`,
-      subtitle: `Verification Pipeline State: ${transaction.verificationStatus}`,
-      status: mapStatusToFinancialStatus(transaction.status)
-    }
-  ];
+  const formattedAmount = new Intl.NumberFormat('en-IN', {
+    maximumFractionDigits: 0
+  }).format(transaction.amount);
+
+  const monthlyPaymentAmount = Math.round(transaction.amount / 10);
+  const formattedMonthly = new Intl.NumberFormat('en-IN', {
+    maximumFractionDigits: 0
+  }).format(monthlyPaymentAmount);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* Top Section Header */}
-      <SectionHeader
-        title={`TRANSACTION RECORD: ${transaction.id}`}
-        tag={transaction.type}
-        actions={
-          <ActionButton variant="secondary" icon={<ArrowLeft size={12} />} onClick={onBackToLedger}>
-            RETURN TO LEDGER
-          </ActionButton>
-        }
-      />
-
-      {/* Main Financial Record Overview Card */}
-      <div style={{
-        backgroundColor: 'var(--cr-panel-bg)',
-        border: '1px solid var(--cr-border-strong)',
-        borderRadius: 3,
-        padding: '1.25rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem'
-      }}>
-        {/* Header Strip */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', paddingBottom: '0.85rem', borderBottom: '1px solid var(--cr-border-subtle)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <TransactionID id={transaction.id} />
-            <FinancialStatusBadge status={mapStatusToFinancialStatus(transaction.status)} />
-            <EvidenceBadge evidenceClass="INFORMAL_MEMO" />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--cr-text-secondary)', fontFamily: 'var(--cr-font-mono)' }}>RECORDED AMOUNT:</span>
-            <TransactionAmount amount={transaction.amount} mode={transaction.type === 'REPAYMENT' ? 'positive' : 'neutral'} />
-          </div>
-        </div>
-
-        {/* Dense Financial Key Value Grid */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '1rem',
-          backgroundColor: 'var(--cr-navy-dark)',
-          padding: '1rem',
-          border: '1px solid var(--cr-border-subtle)',
-          borderRadius: 3
-        }}>
-          {/* Borrower */}
-          <div>
-            <div style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <User size={11} /> BORROWER
-            </div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{transaction.borrowerName}</div>
-            <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-cobalt-light)' }}>{transaction.borrowerId}</div>
-          </div>
-
-          {/* Lender */}
-          <div>
-            <div style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Building2 size={11} /> LENDER
-            </div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{transaction.lenderName}</div>
-            <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-cobalt-light)' }}>{transaction.lenderId}</div>
-          </div>
-
-          {/* Transaction Date */}
-          <div>
-            <div style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Calendar size={11} /> TRANSACTION DATE
-            </div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 600, fontFamily: 'var(--cr-font-mono)' }}>{transaction.transactionDate}</div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--cr-text-tertiary)' }}>DUE: {transaction.dueDate}</div>
-          </div>
-
-          {/* Payment Method */}
-          <div>
-            <div style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <CreditCard size={11} /> PAYMENT METHOD
-            </div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 600 }}>{transaction.paymentMethod}</div>
-            <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-secondary)' }}>REF: {transaction.reference}</div>
-          </div>
-        </div>
-
-        {/* Purpose & Parent Reference */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>PURPOSE / STATEMENT MEMO</div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--cr-text-primary)', backgroundColor: 'var(--cr-navy-mid)', padding: '0.5rem 0.75rem', border: '1px solid var(--cr-border-subtle)', borderRadius: 2 }}>
-            {transaction.purpose}
-          </div>
-        </div>
-
-        {/* Parent Transaction Link (if repayment or adjustment) */}
-        {transaction.parentTransactionId && (
-          <div style={{
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
+      {/* Top Navigation Bar */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <button
+          onClick={onBackToLedger}
+          style={{
+            background: 'none',
+            border: 'none',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: 'var(--cr-cobalt-bg)',
-            border: '1px solid var(--cr-cobalt-border)',
-            padding: '0.6rem 0.85rem',
-            borderRadius: 3
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <FileText size={14} color="var(--cr-cobalt-light)" />
-              <span style={{ fontSize: '0.75rem', fontWeight: 500 }}>PARENT LOAN REFERENCE:</span>
-              <TransactionID id={transaction.parentTransactionId} onSelect={onSelectTransaction} />
-            </div>
-            <ActionButton variant="outline" onClick={() => onSelectTransaction(transaction.parentTransactionId!)}>
-              INSPECT ORIGINAL LOAN
-            </ActionButton>
-          </div>
-        )}
-
-        {/* Verification Pipeline Stepper */}
-        <div style={{ marginTop: '0.5rem' }}>
-          <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', marginBottom: 6 }}>
-            VERIFICATION PIPELINE STAGE
-          </div>
-          <VerificationStatus currentStage={
-            transaction.verificationStatus === 'VERIFIED' ? 'CERTIFICATION' :
-            transaction.verificationStatus === 'IN_PROGRESS' ? 'CROSS_REFERENCE' : 'INGESTION'
-          } />
-        </div>
-
-        {/* Tamper-Evident SHA-256 Audit Fingerprint Block */}
-        <div style={{
-          backgroundColor: 'var(--cr-navy-mid)',
-          border: '1px solid var(--cr-border-strong)',
-          padding: '0.75rem 1rem',
-          borderRadius: 3,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.35rem'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--cr-emerald-light)', fontSize: '0.7rem', fontWeight: 600, fontFamily: 'var(--cr-font-mono)' }}>
-            <Key size={12} />
-            <span>CRYPTOGRAPHIC FINGERPRINT (SHA-256 DIGEST DEMO)</span>
-          </div>
-          <div style={{
+            gap: 6,
+            fontSize: '0.75rem',
             fontFamily: 'var(--cr-font-mono)',
-            fontSize: '0.72rem',
-            color: 'var(--cr-text-primary)',
-            wordBreak: 'break-all',
-            letterSpacing: '0.04em',
-            backgroundColor: 'var(--cr-navy-dark)',
-            padding: '6px 10px',
-            border: '1px solid var(--cr-border-subtle)',
-            borderRadius: 2
-          }}>
-            {transaction.fingerprint}
-          </div>
-          <div style={{ fontSize: '0.65rem', color: 'var(--cr-text-tertiary)', marginTop: 2 }}>
-            ● Deterministic checksum calculated over Transaction ID, Counterparties, Monetary Amount, and Reference Code.
-          </div>
+            fontWeight: 800,
+            color: 'var(--cr-text-secondary)',
+            cursor: 'pointer',
+            padding: 0
+          }}
+        >
+          <ArrowLeft size={14} />
+          <span>BACK TO LEDGER QUEUE</span>
+        </button>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          {transaction.status !== 'CERTIFIED' && (
+            <ActionButton 
+              variant="primary" 
+              icon={isVerifying ? <Activity size={13} className="animate-spin" /> : <Cpu size={13} />} 
+              onClick={handleRunAgentVerification}
+              disabled={isVerifying}
+            >
+              {isVerifying ? 'AGENT VERIFYING...' : 'RUN AGENT VERIFICATION'}
+            </ActionButton>
+          )}
         </div>
       </div>
 
-      {/* Dynamic Loan Balance Calculator (If Loan) */}
-      {isLoan && balanceData && (
+      {confirmationNotice && (
         <div style={{
-          backgroundColor: 'var(--cr-panel-bg)',
-          border: '1px solid var(--cr-border-strong)',
-          borderRadius: 3,
-          padding: '1.25rem',
+          backgroundColor: '#E6F4EA',
+          border: '1px solid #A7F3D0',
+          borderRadius: 'var(--cr-radius-md)',
+          padding: '0.85rem 1.25rem',
           display: 'flex',
-          flexDirection: 'column',
-          gap: '0.85rem'
+          alignItems: 'center',
+          gap: 8,
+          fontSize: '0.82rem',
+          color: '#059669',
+          fontWeight: 700
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <PieChart size={15} color="var(--cr-cobalt-light)" />
-            <h3 style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.04em' }}>
-              DYNAMIC LOAN BALANCE CALCULATOR
-            </h3>
-          </div>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: '0.85rem'
-          }}>
-            <div style={{ backgroundColor: 'var(--cr-navy-dark)', padding: '0.75rem', border: '1px solid var(--cr-border-subtle)', borderRadius: 3 }}>
-              <div style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>ORIGINAL LOAN AMOUNT</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 700, marginTop: 4 }}>
-                <TransactionAmount amount={balanceData.originalAmount} mode="neutral" />
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: 'var(--cr-navy-dark)', padding: '0.75rem', border: '1px solid var(--cr-border-subtle)', borderRadius: 3 }}>
-              <div style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>TOTAL CERTIFIED REPAID</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 700, marginTop: 4 }}>
-                <TransactionAmount amount={balanceData.totalRepaid} mode="positive" />
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: 'var(--cr-navy-dark)', padding: '1px 1px', border: '1px solid var(--cr-amber-border)', borderRadius: 3, background: 'var(--cr-amber-bg)' }}>
-              <div style={{ padding: '0.75rem' }}>
-                <div style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-amber-light)', fontWeight: 600 }}>OUTSTANDING BALANCE</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, marginTop: 4 }}>
-                  <TransactionAmount amount={balanceData.outstandingBalance} mode={balanceData.outstandingBalance > 0 ? 'negative' : 'positive'} />
-                </div>
-              </div>
-            </div>
-          </div>
+          <CheckCircle2 size={16} />
+          <span>{confirmationNotice}</span>
         </div>
       )}
 
-      {/* Related Repayments Section (If Loan) */}
-      {isLoan && (
+      {/* Main Container: 2-Column Responsive Layout */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+        gap: '1.5rem',
+        alignItems: 'start'
+      }}>
+        {/* CARD 1: Action Required Verification Card (Exact match to Reference Image 2) */}
         <div style={{
-          backgroundColor: 'var(--cr-panel-bg)',
-          border: '1px solid var(--cr-border-strong)',
-          borderRadius: 3,
-          padding: '1.25rem',
+          backgroundColor: '#FFFFFF',
+          borderRadius: 'var(--cr-radius-xl)',
+          border: '1px solid var(--cr-border-subtle)',
+          padding: '2rem',
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.85rem'
+          alignItems: 'center',
+          gap: '1.5rem',
+          boxShadow: 'var(--cr-card-shadow-hover)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Receipt size={15} color="var(--cr-emerald-light)" />
-              <h3 style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.04em' }}>
-                RELATED REPAYMENTS & ADJUSTMENTS ({relatedRepayments.length})
-              </h3>
+          {/* Tech Graphic & Blue Icon Container */}
+          <div style={{
+            width: 72,
+            height: 72,
+            borderRadius: 18,
+            backgroundColor: 'var(--cr-primary)',
+            color: '#FFFFFF',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 8px 20px -4px rgba(13, 93, 243, 0.45)'
+          }}>
+            <Building2 size={36} />
+          </div>
+
+          <div style={{ textAlign: 'center' }}>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em', margin: 0 }}>
+              Action Required
+            </h2>
+            <p style={{ fontSize: '0.82rem', color: 'var(--cr-text-secondary)', marginTop: 4, margin: '4px 0 0 0' }}>
+              Please verify the loan details recorded by your lender.
+            </p>
+          </div>
+
+          {/* Inner Structured Loan Card */}
+          <div style={{
+            width: '100%',
+            backgroundColor: '#FFFFFF',
+            border: '1px solid var(--cr-border-subtle)',
+            borderRadius: 'var(--cr-radius-lg)',
+            padding: '1.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1rem',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', fontWeight: 800, letterSpacing: '0.08em' }}>
+                  LENDER
+                </div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
+                  {transaction.lenderName}
+                </div>
+              </div>
+
+              <FinancialStatusBadge status={mapStatusToFinancialStatus(transaction.status)} />
+            </div>
+
+            <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--cr-text-secondary)', fontFamily: 'var(--cr-font-mono)' }}>Principal Amount</span>
+                <span style={{ fontSize: '1.4rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>
+                  ₹{formattedAmount}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--cr-text-secondary)', fontFamily: 'var(--cr-font-mono)' }}>Repayment Term</span>
+                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0F172A' }}>10 months</span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--cr-text-secondary)', fontFamily: 'var(--cr-font-mono)' }}>Monthly Payment</span>
+                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0F172A' }}>₹{formattedMonthly}/mo</span>
+              </div>
+            </div>
+
+            <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '0.65rem', fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>
+              TXN: #{transaction.reference}
             </div>
           </div>
 
-          {relatedRepayments.length === 0 ? (
-            <div style={{ fontSize: '0.75rem', color: 'var(--cr-text-tertiary)', padding: '1rem', textAlign: 'center', backgroundColor: 'var(--cr-navy-dark)', borderRadius: 2 }}>
-              NO REPAYMENT RECORDS FOUND FOR THIS LOAN TRANSACTION.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {relatedRepayments.map(rep => (
-                <div
-                  key={rep.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: 'var(--cr-navy-dark)',
-                    border: '1px solid var(--cr-border-subtle)',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 3,
-                    flexWrap: 'wrap',
-                    gap: '0.5rem'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <TransactionID id={rep.id} onSelect={onSelectTransaction} />
-                    <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>{rep.type}</span>
-                    <span style={{ fontFamily: 'var(--cr-font-mono)', fontSize: '0.68rem', color: 'var(--cr-text-tertiary)' }}>{rep.transactionDate}</span>
-                  </div>
+          {/* Consent Blue Callout (Exact match to Reference Image 2) */}
+          <div style={{
+            width: '100%',
+            backgroundColor: 'var(--cr-primary-light)',
+            border: '1px solid var(--cr-primary-border)',
+            borderRadius: 'var(--cr-radius-md)',
+            padding: '0.85rem 1rem',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.75rem'
+          }}>
+            <ShieldCheck size={18} color="var(--cr-primary)" style={{ flexShrink: 0, marginTop: 2 }} />
+            <span style={{ fontSize: '0.74rem', color: '#1E3A8A', lineHeight: 1.45, fontWeight: 500 }}>
+              By confirming, you agree that these details accurately reflect your agreement with the lender. This action is recorded securely.
+            </span>
+          </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                    <TransactionAmount amount={rep.amount} mode="positive" />
-                    <FinancialStatusBadge status={mapStatusToFinancialStatus(rep.status)} />
-                    <ActionButton variant="outline" onClick={() => onSelectTransaction(rep.id)}>
-                      INSPECT REPAYMENT
-                    </ActionButton>
-                  </div>
+          {/* Action Buttons: Confirm Loan & Dispute Details */}
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <button
+              onClick={handleConfirmLoan}
+              style={{
+                width: '100%',
+                backgroundColor: 'var(--cr-primary)',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: 'var(--cr-radius-md)',
+                padding: '12px 16px',
+                fontWeight: 800,
+                fontSize: '0.82rem',
+                fontFamily: 'var(--cr-font-mono)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                cursor: 'pointer',
+                boxShadow: 'var(--cr-btn-shadow)',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <CheckCircle2 size={16} />
+              <span>CONFIRM LOAN</span>
+            </button>
+
+            <button
+              onClick={handleDisputeLoan}
+              style={{
+                width: '100%',
+                backgroundColor: '#FFFFFF',
+                color: '#DC2626',
+                border: '1.5px solid #FECACA',
+                borderRadius: 'var(--cr-radius-md)',
+                padding: '11px 16px',
+                fontWeight: 800,
+                fontSize: '0.82rem',
+                fontFamily: 'var(--cr-font-mono)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <AlertTriangle size={16} />
+              <span>DISPUTE DETAILS</span>
+            </button>
+          </div>
+        </div>
+
+        {/* CARD 2: Metadata, Verification Evidence & Repayment Chain */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {/* Verification Progress Tracker */}
+          <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.5rem', boxShadow: 'var(--cr-card-shadow)' }}>
+            <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-secondary)', marginBottom: '0.85rem' }}>
+              UNDERWRITING VERIFICATION PIPELINE STAGE
+            </div>
+            <VerificationProgressTracker currentStage={
+              transaction.verificationStatus === 'VERIFIED' ? 'CERTIFICATION' :
+              transaction.verificationStatus === 'IN_PROGRESS' ? 'CROSS_REFERENCE' : 'INGESTION'
+            } />
+          </div>
+
+          {/* Evidence Relationship Graph */}
+          <EvidenceNetworkGraph
+            borrowerName={transaction.borrowerName}
+            lenderName={transaction.lenderName}
+            transactionId={transaction.id}
+            amount={`₹${formattedAmount}`}
+            evidenceClass={transaction.evidenceStatus}
+            hashDigest={transaction.fingerprint}
+          />
+
+          {/* Dynamic Loan Balance (If Loan) */}
+          {isLoan && balanceData && (
+            <div style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid var(--cr-border-subtle)',
+              borderRadius: 'var(--cr-radius-lg)',
+              padding: '1.5rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem',
+              boxShadow: 'var(--cr-card-shadow)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <PieChart size={18} color="var(--cr-primary)" />
+                <h3 style={{ fontSize: '0.9rem', fontWeight: 800, letterSpacing: '0.02em', margin: 0 }}>
+                  DYNAMIC LOAN REPAYMENT BALANCE
+                </h3>
+              </div>
+
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                gap: '0.85rem'
+              }}>
+                <div style={{ backgroundColor: 'var(--cr-gray-50)', padding: '0.85rem 1rem', border: '1px solid var(--cr-border-subtle)', borderRadius: 8 }}>
+                  <div style={{ fontSize: '0.62rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', fontWeight: 700 }}>ORIGINAL LOAN</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0F172A' }}>₹{balanceData.originalAmount.toLocaleString('en-IN')}</div>
                 </div>
-              ))}
+
+                <div style={{ backgroundColor: 'var(--cr-gray-50)', padding: '0.85rem 1rem', border: '1px solid var(--cr-border-subtle)', borderRadius: 8 }}>
+                  <div style={{ fontSize: '0.62rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', fontWeight: 700 }}>TOTAL REPAID</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#059669' }}>₹{balanceData.totalRepaid.toLocaleString('en-IN')}</div>
+                </div>
+
+                <div style={{ backgroundColor: 'var(--cr-gray-50)', padding: '0.85rem 1rem', border: '1px solid var(--cr-border-subtle)', borderRadius: 8 }}>
+                  <div style={{ fontSize: '0.62rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', fontWeight: 700 }}>OUTSTANDING</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0F172A' }}>₹{balanceData.outstandingBalance.toLocaleString('en-IN')}</div>
+                </div>
+              </div>
+
+              {/* Linked Repayments List */}
+              {relatedRepayments.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '1px solid var(--cr-border-subtle)', paddingTop: '0.85rem' }}>
+                  <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-secondary)' }}>
+                    LINKED REPAYMENT TRANSACTIONS ({relatedRepayments.length})
+                  </div>
+                  {relatedRepayments.map(rep => (
+                    <div
+                      key={rep.id}
+                      onClick={() => onSelectTransaction(rep.id)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: 'var(--cr-gray-50)',
+                        padding: '8px 12px',
+                        borderRadius: 6,
+                        border: '1px solid var(--cr-border-subtle)',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <TransactionID id={rep.id} onSelect={onSelectTransaction} />
+                      <span style={{ fontSize: '0.78rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: '#059669' }}>
+                        -₹{rep.amount.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {/* Lifecycle Timeline */}
-      <div style={{
-        backgroundColor: 'var(--cr-panel-bg)',
-        border: '1px solid var(--cr-border-strong)',
-        borderRadius: 3,
-        padding: '1.25rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.85rem'
-      }}>
-        <h3 style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.04em' }}>
-          TRANSACTION AUDIT LIFELINE
-        </h3>
-        <Timeline items={timelineItems} />
+          {/* Cryptographic SHA-256 Digest Card */}
+          <div style={{
+            backgroundColor: '#FFFFFF',
+            border: '1px solid var(--cr-border-subtle)',
+            borderRadius: 'var(--cr-radius-lg)',
+            padding: '1.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem',
+            boxShadow: 'var(--cr-card-shadow)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', fontWeight: 800, fontFamily: 'var(--cr-font-mono)' }}>
+                <Key size={14} color="var(--cr-primary)" />
+                <span>SHA-256 AUDIT FINGERPRINT</span>
+              </div>
+              <button
+                onClick={() => setShowFingerprint(!showFingerprint)}
+                style={{ background: 'none', border: 'none', fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-primary)', cursor: 'pointer' }}
+              >
+                {showFingerprint ? 'HIDE' : 'VIEW FULL DIGEST'}
+              </button>
+            </div>
+
+            <div style={{
+              fontSize: '0.72rem',
+              fontFamily: 'var(--cr-font-mono)',
+              wordBreak: 'break-all',
+              backgroundColor: 'var(--cr-gray-50)',
+              padding: '8px 10px',
+              borderRadius: 6,
+              border: '1px solid var(--cr-border-subtle)',
+              color: '#0F172A',
+              fontWeight: 700
+            }}>
+              {showFingerprint ? transaction.fingerprint : `${transaction.fingerprint.substring(0, 36)}...`}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

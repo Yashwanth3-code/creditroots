@@ -2,8 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { Transaction } from '../types/transaction';
 import { FinancialStatus } from '../types';
 import { transactionService } from '../services/transactionService';
-import { SectionHeader } from '../components/SectionHeader';
-import { MetricRow } from '../components/MetricRow';
 import { FinancialTable, Column } from '../components/FinancialTable';
 import { TransactionID } from '../components/TransactionID';
 import { TransactionAmount } from '../components/TransactionAmount';
@@ -11,33 +9,33 @@ import { FinancialStatusBadge } from '../components/FinancialStatusBadge';
 import { EvidenceBadge } from '../components/EvidenceBadge';
 import { VerificationStatus } from '../components/VerificationStatus';
 import { ActionButton } from '../components/ActionButton';
-import { Search, Filter, ArrowUpDown, XCircle, Download, RefreshCw } from 'lucide-react';
+import { 
+  Search, 
+  Calendar, 
+  Plus, 
+  LayoutGrid, 
+  Table as TableIcon, 
+  ArrowRight
+} from 'lucide-react';
 
 interface LedgerViewProps {
   onSelectTransaction: (id: string) => void;
   selectedTransactionId?: string;
 }
 
-type SortField = 'date' | 'amount' | 'id' | 'status';
-type SortOrder = 'asc' | 'desc';
+type ViewMode = 'cards' | 'table';
 
 export const LedgerView: React.FC<LedgerViewProps> = ({
   onSelectTransaction,
   selectedTransactionId
 }) => {
-  // Load transactions dynamically via service layer
   const allTransactions = transactionService.getTransactions();
 
-  // Local Filter & Search States
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedType, setSelectedType] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-  const [selectedVerifStatus, setSelectedVerifStatus] = useState<string>('ALL');
-  const [selectedPayment, setSelectedPayment] = useState<string>('ALL');
-  const [sortField, setSortField] = useState<SortField>('date');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [viewMode, setViewMode] = useState<ViewMode>('cards');
 
-  // Map TransactionStatus to UI FinancialStatus
   const mapStatusToFinancialStatus = (status: string): FinancialStatus => {
     switch (status) {
       case 'CERTIFIED': return 'CERTIFIED';
@@ -50,35 +48,23 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
     }
   };
 
-  // Dynamic Financial Summary Calculations
-  const metrics = useMemo(() => {
-    const totalCount = allTransactions.length;
-    const loanExposure = allTransactions
+  // Hero total outstanding calculation
+  const totalOutstanding = useMemo(() => {
+    return allTransactions
       .filter(tx => tx.type === 'INFORMAL_LOAN')
-      .reduce((sum, tx) => sum + tx.amount, 0);
-    const certifiedCount = allTransactions.filter(tx => tx.status === 'CERTIFIED').length;
-    const reviewRequiredCount = allTransactions.filter(
-      tx => tx.status === 'UNDER_INVESTIGATION' || tx.verificationStatus === 'REQUIRES_REVIEW' || tx.status === 'CONFLICT_DETECTED'
-    ).length;
-
-    const formattedExposure = new Intl.NumberFormat('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(loanExposure);
-
-    return [
-      { label: 'TOTAL TRANSACTIONS', value: `${totalCount}`, subtext: 'Registered Ledger Entries' },
-      { label: 'TOTAL LOAN EXPOSURE', value: `₹${formattedExposure}`, subtext: 'Sum of Informal Loan Disbursements', status: 'VERIFIED' as FinancialStatus },
-      { label: 'CERTIFIED TRANSACTIONS', value: `${certifiedCount}`, subtext: 'Cryptographically Certified', status: 'CERTIFIED' as FinancialStatus },
-      { label: 'REVIEW REQUIRED', value: `${reviewRequiredCount}`, subtext: 'Pending Underwriting Inspection', status: reviewRequiredCount > 0 ? ('UNDER_INVESTIGATION' as FinancialStatus) : ('VERIFIED' as FinancialStatus) }
-    ];
+      .reduce((sum, tx) => {
+        const bal = transactionService.calculateOutstandingBalance(tx.id);
+        return sum + bal.outstandingBalance;
+      }, 0);
   }, [allTransactions]);
 
-  // Filter & Sort Pipeline
+  const formattedTotalOutstanding = new Intl.NumberFormat('en-IN', {
+    maximumFractionDigits: 0
+  }).format(totalOutstanding);
+
   const filteredTransactions = useMemo(() => {
     return allTransactions
       .filter(tx => {
-        // Global Search matching ID, Borrower, Lender, Reference
         if (searchTerm) {
           const query = searchTerm.toLowerCase();
           const matchesId = tx.id.toLowerCase().includes(query);
@@ -88,48 +74,22 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
           if (!matchesId && !matchesBorrower && !matchesLender && !matchesRef) return false;
         }
 
-        // Filter Type
         if (selectedType !== 'ALL' && tx.type !== selectedType) return false;
-
-        // Filter Status
         if (selectedStatus !== 'ALL' && tx.status !== selectedStatus) return false;
-
-        // Filter Verification Status
-        if (selectedVerifStatus !== 'ALL' && tx.verificationStatus !== selectedVerifStatus) return false;
-
-        // Filter Payment Method
-        if (selectedPayment !== 'ALL' && tx.paymentMethod !== selectedPayment) return false;
 
         return true;
       })
       .sort((a, b) => {
-        let cmp = 0;
-        if (sortField === 'date') {
-          cmp = new Date(a.transactionDate).getTime() - new Date(b.transactionDate).getTime();
-        } else if (sortField === 'amount') {
-          cmp = a.amount - b.amount;
-        } else if (sortField === 'id') {
-          cmp = a.id.localeCompare(b.id);
-        } else if (sortField === 'status') {
-          cmp = a.status.localeCompare(b.status);
-        }
-        return sortOrder === 'asc' ? cmp : -cmp;
+        return new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime();
       });
-  }, [allTransactions, searchTerm, selectedType, selectedStatus, selectedVerifStatus, selectedPayment, sortField, sortOrder]);
+  }, [allTransactions, searchTerm, selectedType, selectedStatus]);
 
   const handleClearFilters = () => {
     setSearchTerm('');
     setSelectedType('ALL');
     setSelectedStatus('ALL');
-    setSelectedVerifStatus('ALL');
-    setSelectedPayment('ALL');
-    setSortField('date');
-    setSortOrder('desc');
   };
 
-  const isFiltered = searchTerm !== '' || selectedType !== 'ALL' || selectedStatus !== 'ALL' || selectedVerifStatus !== 'ALL' || selectedPayment !== 'ALL';
-
-  // Table Columns Definition
   const columns: Column<Transaction>[] = [
     {
       header: 'TRANSACTION ID',
@@ -138,34 +98,18 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
     {
       header: 'DATE / TIME',
       cell: (row) => (
-        <div style={{ fontFamily: 'var(--cr-font-mono)', fontSize: '0.68rem', whiteSpace: 'nowrap' }}>
-          <div>{row.transactionDate}</div>
-          <div style={{ color: 'var(--cr-text-tertiary)', fontSize: '0.62rem' }}>DUE: {row.dueDate}</div>
+        <div style={{ fontFamily: 'var(--cr-font-mono)', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+          <div style={{ fontWeight: 600 }}>{row.transactionDate}</div>
+          <div style={{ color: 'var(--cr-text-tertiary)', fontSize: '0.65rem' }}>DUE: {row.dueDate}</div>
         </div>
-      )
-    },
-    {
-      header: 'TYPE',
-      cell: (row) => (
-        <span style={{
-          fontSize: '0.65rem',
-          fontFamily: 'var(--cr-font-mono)',
-          padding: '2px 5px',
-          borderRadius: 2,
-          backgroundColor: 'var(--cr-navy-surface)',
-          border: '1px solid var(--cr-border-subtle)',
-          color: row.type === 'REPAYMENT' ? 'var(--cr-emerald-light)' : row.type === 'DISPUTE' ? 'var(--cr-crimson-light)' : 'var(--cr-text-primary)'
-        }}>
-          {row.type}
-        </span>
       )
     },
     {
       header: 'BORROWER',
       cell: (row) => (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontWeight: 600 }}>{row.borrowerName}</span>
-          <span style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>{row.borrowerId}</span>
+          <span style={{ fontWeight: 700, color: 'var(--cr-text-primary)' }}>{row.borrowerName}</span>
+          <span style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>{row.borrowerId}</span>
         </div>
       )
     },
@@ -173,8 +117,8 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
       header: 'LENDER',
       cell: (row) => (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontWeight: 600 }}>{row.lenderName}</span>
-          <span style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>{row.lenderId}</span>
+          <span style={{ fontWeight: 700, color: 'var(--cr-text-primary)' }}>{row.lenderName}</span>
+          <span style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>{row.lenderId}</span>
         </div>
       )
     },
@@ -182,14 +126,6 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
       header: 'AMOUNT',
       align: 'right',
       cell: (row) => <TransactionAmount amount={row.amount} mode={row.type === 'REPAYMENT' ? 'positive' : 'neutral'} />
-    },
-    {
-      header: 'PAYMENT',
-      cell: (row) => (
-        <span style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-secondary)' }}>
-          {row.paymentMethod}
-        </span>
-      )
     },
     {
       header: 'EVIDENCE',
@@ -211,239 +147,307 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* Identity & Page Title */}
-      <SectionHeader 
-        title="FINANCIAL LEDGER" 
-        tag="INFORMAL CREDIT TRANSACTIONS" 
-        actions={
-          <>
-            <ActionButton variant="outline" icon={<RefreshCw size={12} />} onClick={handleClearFilters}>REFRESH LEDGER</ActionButton>
-            <ActionButton variant="primary" icon={<Download size={12} />}>EXPORT LEDGER (CSV)</ActionButton>
-          </>
-        }
-      />
-
-      <p style={{ fontSize: '0.8rem', color: 'var(--cr-text-secondary)', marginTop: '-0.75rem' }}>
-        Informal financial transactions recorded across the CreditRoots verification network.
-      </p>
-
-      {/* Dynamic Summary Cards */}
-      <MetricRow metrics={metrics} />
-
-      {/* Control Bar: Search, Filters & Sorting */}
-      <div style={{
-        backgroundColor: 'var(--cr-panel-bg)',
-        border: '1px solid var(--cr-border-strong)',
-        borderRadius: 3,
-        padding: '0.85rem 1rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.75rem'
-      }}>
-        {/* Search Bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--cr-text-tertiary)' }} />
-            <input
-              type="text"
-              placeholder="Search by Transaction ID, Borrower, Lender, or Reference..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              style={{
-                width: '100%',
-                backgroundColor: 'var(--cr-navy-dark)',
-                border: '1px solid var(--cr-border-subtle)',
-                borderRadius: 3,
-                padding: '6px 10px 6px 32px',
-                color: 'var(--cr-text-primary)',
-                fontSize: '0.75rem',
-                outline: 'none'
-              }}
-            />
-          </div>
-
-          {/* Sort Control */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>SORT BY:</span>
-            <select
-              value={sortField}
-              onChange={(e) => setSortField(e.target.value as SortField)}
-              style={{
-                backgroundColor: 'var(--cr-navy-dark)',
-                border: '1px solid var(--cr-border-subtle)',
-                color: 'var(--cr-text-primary)',
-                fontSize: '0.75rem',
-                padding: '5px 8px',
-                borderRadius: 2,
-                fontFamily: 'var(--cr-font-mono)'
-              }}
-            >
-              <option value="date">Date</option>
-              <option value="amount">Amount</option>
-              <option value="id">Transaction ID</option>
-              <option value="status">Status</option>
-            </select>
-
-            <button
-              onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-              style={{
-                backgroundColor: 'var(--cr-navy-surface)',
-                border: '1px solid var(--cr-border-subtle)',
-                color: 'var(--cr-text-primary)',
-                padding: '5px 8px',
-                borderRadius: 2,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                fontSize: '0.7rem',
-                fontFamily: 'var(--cr-font-mono)'
-              }}
-              title="Toggle sort direction"
-            >
-              <ArrowUpDown size={11} />
-              <span>{sortOrder.toUpperCase()}</span>
-            </button>
-          </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {/* Title & Page Header matching Reference Image 1 */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--cr-text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
+            Ledger
+          </h1>
+          <p style={{ fontSize: '0.85rem', color: 'var(--cr-text-secondary)', marginTop: 4, margin: 0 }}>
+            Manage and track your informal loans and verifications.
+          </p>
         </div>
 
-        {/* Filter Dropdowns */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', paddingTop: '0.5rem', borderTop: '1px solid var(--cr-border-subtle)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--cr-text-tertiary)', fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)' }}>
-            <Filter size={11} /> FILTERS:
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          {/* View Toggle */}
+          <div style={{
+            display: 'flex',
+            backgroundColor: '#FFFFFF',
+            border: '1px solid var(--cr-border-subtle)',
+            borderRadius: 'var(--cr-radius-md)',
+            padding: 3,
+            boxShadow: 'var(--cr-card-shadow)'
+          }}>
+            <button
+              onClick={() => setViewMode('cards')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '6px 12px',
+                borderRadius: 6,
+                border: 'none',
+                backgroundColor: viewMode === 'cards' ? 'var(--cr-primary)' : 'transparent',
+                color: viewMode === 'cards' ? '#FFFFFF' : 'var(--cr-text-secondary)',
+                fontWeight: 700,
+                fontSize: '0.75rem',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <LayoutGrid size={13} />
+              <span>Cards</span>
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '6px 12px',
+                borderRadius: 6,
+                border: 'none',
+                backgroundColor: viewMode === 'table' ? 'var(--cr-primary)' : 'transparent',
+                color: viewMode === 'table' ? '#FFFFFF' : 'var(--cr-text-secondary)',
+                fontWeight: 700,
+                fontSize: '0.75rem',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <TableIcon size={13} />
+              <span>Table</span>
+            </button>
           </div>
 
-          {/* Type Filter */}
+          <ActionButton variant="primary" icon={<Plus size={15} />}>
+            RECORD NEW LOAN
+          </ActionButton>
+        </div>
+      </div>
+
+      {/* Hero Card: TOTAL OUTSTANDING (Exact match to Reference Image 1) */}
+      <div style={{
+        backgroundColor: '#FFFFFF',
+        border: '1px solid var(--cr-border-subtle)',
+        borderRadius: 'var(--cr-radius-lg)',
+        padding: '1.5rem 1.75rem',
+        boxShadow: 'var(--cr-card-shadow)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6
+      }}>
+        <div style={{
+          fontSize: '0.7rem',
+          fontFamily: 'var(--cr-font-mono)',
+          fontWeight: 800,
+          color: 'var(--cr-text-tertiary)',
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase'
+        }}>
+          TOTAL OUTSTANDING
+        </div>
+        <div style={{
+          fontSize: '2.4rem',
+          fontWeight: 900,
+          color: '#0F172A',
+          fontFamily: 'var(--cr-font-sans)',
+          letterSpacing: '-0.02em',
+          lineHeight: 1.1
+        }}>
+          ₹{formattedTotalOutstanding}
+        </div>
+      </div>
+
+      {/* Filter & Search Bar */}
+      <div style={{
+        backgroundColor: '#FFFFFF',
+        border: '1px solid var(--cr-border-subtle)',
+        borderRadius: 'var(--cr-radius-lg)',
+        padding: '0.85rem 1.25rem',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '0.75rem',
+        boxShadow: 'var(--cr-card-shadow)'
+      }}>
+        <div style={{ position: 'relative', flex: 1, minWidth: '260px' }}>
+          <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+          <input
+            type="text"
+            placeholder="Search borrower, transaction ID, reference..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{
+              width: '100%',
+              backgroundColor: 'var(--cr-gray-50)',
+              border: '1px solid var(--cr-border-subtle)',
+              borderRadius: 'var(--cr-radius-md)',
+              padding: '8px 12px 8px 36px',
+              color: 'var(--cr-text-primary)',
+              fontSize: '0.82rem',
+              outline: 'none'
+            }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          <select
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+            style={{
+              backgroundColor: 'var(--cr-gray-50)',
+              border: '1px solid var(--cr-border-subtle)',
+              padding: '7px 12px',
+              borderRadius: 'var(--cr-radius-md)',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              fontFamily: 'var(--cr-font-mono)'
+            }}
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="CERTIFIED">Certified Active</option>
+            <option value="PENDING">Pending Confirmation</option>
+            <option value="UNDER_INVESTIGATION">Under Review</option>
+            <option value="DISPUTED">Disputed</option>
+          </select>
+
           <select
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
             style={{
-              backgroundColor: 'var(--cr-navy-dark)',
+              backgroundColor: 'var(--cr-gray-50)',
               border: '1px solid var(--cr-border-subtle)',
-              color: 'var(--cr-text-primary)',
-              fontSize: '0.72rem',
-              padding: '4px 6px',
-              borderRadius: 2
+              padding: '7px 12px',
+              borderRadius: 'var(--cr-radius-md)',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              fontFamily: 'var(--cr-font-mono)'
             }}
           >
             <option value="ALL">All Types</option>
             <option value="INFORMAL_LOAN">Informal Loan</option>
             <option value="REPAYMENT">Repayment</option>
-            <option value="ADJUSTMENT">Adjustment</option>
             <option value="DISPUTE">Dispute</option>
           </select>
 
-          {/* Status Filter */}
-          <select
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            style={{
-              backgroundColor: 'var(--cr-navy-dark)',
-              border: '1px solid var(--cr-border-subtle)',
-              color: 'var(--cr-text-primary)',
-              fontSize: '0.72rem',
-              padding: '4px 6px',
-              borderRadius: 2
-            }}
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="CERTIFIED">Certified</option>
-            <option value="PENDING">Pending</option>
-            <option value="UNDER_INVESTIGATION">Under Investigation</option>
-            <option value="CONFLICT_DETECTED">Conflict Detected</option>
-            <option value="ESCALATED">Escalated</option>
-            <option value="DISPUTED">Disputed</option>
-          </select>
-
-          {/* Verification Status Filter */}
-          <select
-            value={selectedVerifStatus}
-            onChange={(e) => setSelectedVerifStatus(e.target.value)}
-            style={{
-              backgroundColor: 'var(--cr-navy-dark)',
-              border: '1px solid var(--cr-border-subtle)',
-              color: 'var(--cr-text-primary)',
-              fontSize: '0.72rem',
-              padding: '4px 6px',
-              borderRadius: 2
-            }}
-          >
-            <option value="ALL">All Verification States</option>
-            <option value="VERIFIED">Verified</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="PENDING">Pending</option>
-            <option value="REQUIRES_REVIEW">Requires Review</option>
-          </select>
-
-          {/* Payment Method Filter */}
-          <select
-            value={selectedPayment}
-            onChange={(e) => setSelectedPayment(e.target.value)}
-            style={{
-              backgroundColor: 'var(--cr-navy-dark)',
-              border: '1px solid var(--cr-border-subtle)',
-              color: 'var(--cr-text-primary)',
-              fontSize: '0.72rem',
-              padding: '4px 6px',
-              borderRadius: 2
-            }}
-          >
-            <option value="ALL">All Payment Methods</option>
-            <option value="UPI">UPI</option>
-            <option value="BANK_TRANSFER">Bank Transfer</option>
-            <option value="CASH">Cash</option>
-            <option value="OTHER">Other</option>
-          </select>
-
-          {isFiltered && (
+          {(searchTerm || selectedStatus !== 'ALL' || selectedType !== 'ALL') && (
             <button
               onClick={handleClearFilters}
               style={{
                 background: 'none',
-                border: 'none',
-                color: 'var(--cr-amber-light)',
-                fontSize: '0.7rem',
-                fontFamily: 'var(--cr-font-mono)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4
+                border: '1px solid var(--cr-border-subtle)',
+                borderRadius: 'var(--cr-radius-md)',
+                padding: '6px 12px',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--cr-text-secondary)',
+                cursor: 'pointer'
               }}
             >
-              <XCircle size={12} /> CLEAR FILTERS
+              Reset
             </button>
           )}
         </div>
       </div>
 
-      {/* Main Financial Table View */}
-      {filteredTransactions.length === 0 ? (
-        <div className="cr-route-placeholder" style={{ textAlign: 'center', padding: '2.5rem 1.5rem' }}>
-          <div style={{ color: 'var(--cr-amber-light)', display: 'flex', justifyContent: 'center', marginBottom: '0.5rem' }}>
-            <XCircle size={28} />
-          </div>
-          <h3 className="cr-placeholder-title" style={{ fontSize: '1.05rem', marginBottom: '0.5rem' }}>
-            NO TRANSACTIONS FOUND
-          </h3>
-          <p className="cr-placeholder-desc" style={{ margin: '0 auto 1.25rem auto' }}>
-            No transaction records matched your search query or selected filter criteria.
-          </p>
-          <div>
-            <ActionButton variant="primary" icon={<XCircle size={12} />} onClick={handleClearFilters}>
-              CLEAR FILTERS
-            </ActionButton>
-          </div>
+      {/* Main Ledger Content: Cards View (Ref Image 1) or Table View */}
+      {viewMode === 'cards' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          {filteredTransactions.map(tx => {
+            const isSelected = selectedTransactionId === tx.id;
+            const borrowerInitial = tx.borrowerName ? tx.borrowerName.charAt(0).toUpperCase() : 'B';
+            const formattedAmount = new Intl.NumberFormat('en-IN', {
+              maximumFractionDigits: 0
+            }).format(tx.amount);
+
+            // Format date e.g. "Oct 12, 2023"
+            const dateObj = new Date(tx.transactionDate);
+            const formattedDate = isNaN(dateObj.getTime())
+              ? tx.transactionDate
+              : dateObj.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+
+            return (
+              <div
+                key={tx.id}
+                onClick={() => onSelectTransaction(tx.id)}
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 'var(--cr-radius-lg)',
+                  border: isSelected ? '2px solid var(--cr-primary)' : '1px solid var(--cr-border-subtle)',
+                  borderLeft: isSelected ? '4px solid var(--cr-primary)' : '1px solid var(--cr-border-subtle)',
+                  padding: '1.25rem 1.5rem',
+                  boxShadow: isSelected ? 'var(--cr-card-shadow-hover)' : 'var(--cr-card-shadow)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.85rem',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  {/* Avatar + Name + Date */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                    <div style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 12,
+                      backgroundColor: 'var(--cr-primary-light)',
+                      color: 'var(--cr-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 800,
+                      fontSize: '1.15rem',
+                      fontFamily: 'var(--cr-font-sans)'
+                    }}>
+                      {borrowerInitial}
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
+                        {tx.borrowerName}
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.74rem', color: 'var(--cr-text-secondary)' }}>
+                        <Calendar size={13} color="#64748B" />
+                        <span>{formattedDate}</span>
+                        <span style={{ color: 'var(--cr-text-tertiary)' }}>• {tx.lenderName}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* ID Tag */}
+                  <TransactionID id={tx.id} onSelect={onSelectTransaction} />
+                </div>
+
+                {/* Amount & Status Badge Row */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  borderTop: '1px solid #F1F5F9',
+                  paddingTop: '0.75rem',
+                  flexWrap: 'wrap',
+                  gap: '0.5rem'
+                }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)', letterSpacing: '-0.02em' }}>
+                    ₹{formattedAmount}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <FinancialStatusBadge status={mapStatusToFinancialStatus(tx.status)} size="md" />
+                    <ArrowRight size={15} color="var(--cr-text-tertiary)" />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : (
-        <FinancialTable
-          columns={columns}
-          data={filteredTransactions}
-          keyExtractor={(row) => row.id}
-          selectedRowId={selectedTransactionId}
-          onRowClick={(row) => onSelectTransaction(row.id)}
-        />
+        <div style={{ backgroundColor: '#FFFFFF', borderRadius: 'var(--cr-radius-lg)', overflow: 'hidden', boxShadow: 'var(--cr-card-shadow)' }}>
+          <FinancialTable<Transaction>
+            columns={columns}
+            data={filteredTransactions}
+            keyExtractor={(row) => row.id}
+            selectedRowId={selectedTransactionId}
+            onRowClick={(row) => onSelectTransaction(row.id)}
+            emptyText="No ledger transactions match the active filter criteria."
+          />
+        </div>
       )}
     </div>
   );
 };
+

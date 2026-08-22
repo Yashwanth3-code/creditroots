@@ -29,10 +29,10 @@ html, body, #root {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--cr-border-strong);
+  background: var(--cr-gray-400);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--cr-border-highlight);
+  background: var(--cr-gray-600);
 }

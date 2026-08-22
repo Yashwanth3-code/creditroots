@@ -52,18 +52,53 @@ export interface Transaction {
   fingerprint: string;
 }
 
+import { FinancialStatus, RiskLevel } from './index';
+
+export interface BorrowerEntity {
+  id: string;
+  name: string;
+  city: string;
+  business: string;
+}
+
+export interface LenderEntity {
+  id: string;
+  name: string;
+  type: string;
+  regNumber?: string;
+}
+
 export interface BorrowerSummary {
   borrowerId: string;
   borrowerName: string;
+  city: string;
+  business: string;
   totalLoans: number;
   totalRepaid: number;
   outstandingBalance: number;
+  activeLoansCount: number;
+  completedLoansCount: number;
+  counterpartiesCount: number;
+  repaymentRate: number;
+  riskScore: number;
+  riskLevel: RiskLevel;
+  status: FinancialStatus;
+  transactions: Transaction[];
 }
 
 export interface LenderSummary {
   lenderId: string;
   lenderName: string;
+  type: string;
+  regNumber?: string;
   totalDisbursed: number;
   totalRecovered: number;
+  outstandingExposure: number;
   activeLoansCount: number;
+  activeBorrowersCount: number;
+  recoveryRate: number;
+  trustScore: number;
+  status: FinancialStatus;
+  transactions: Transaction[];
 }
+

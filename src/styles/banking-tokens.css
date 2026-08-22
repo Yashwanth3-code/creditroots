@@ -1,59 +1,118 @@
 :root {
-  /* Institutional Palette */
-  --cr-navy-deep: #060A12;
-  --cr-navy-dark: #0B1325;
-  --cr-navy-mid: #0F172A;
-  --cr-navy-surface: #1E293B;
-  --cr-navy-border: #334155;
-  
-  /* Financial Document Surfaces */
-  --cr-surface-bg: #090E1A;
-  --cr-panel-bg: #0D1629;
-  --cr-panel-card: #131F37;
-  --cr-border-subtle: #1E2D4A;
-  --cr-border-strong: #2B3E63;
-  --cr-border-highlight: #3B527D;
-  
-  /* Financial Light Document Secondary Mode */
-  --cr-paper-bg: #F8FAFC;
-  --cr-paper-surface: #FFFFFF;
-  --cr-paper-border: #E2E8F0;
-  
-  /* Semantic Banking Colors */
-  --cr-emerald: #059669;
-  --cr-emerald-light: #10B981;
-  --cr-emerald-bg: rgba(5, 150, 105, 0.12);
-  --cr-emerald-border: rgba(16, 185, 129, 0.3);
-  
-  --cr-amber: #D97706;
-  --cr-amber-light: #F59E0B;
-  --cr-amber-bg: rgba(217, 119, 6, 0.12);
-  --cr-amber-border: rgba(245, 158, 11, 0.3);
-  
-  --cr-crimson: #DC2626;
-  --cr-crimson-light: #EF4444;
-  --cr-crimson-bg: rgba(220, 38, 38, 0.12);
-  --cr-crimson-border: rgba(239, 68, 68, 0.3);
-  
-  --cr-cobalt: #2563EB;
-  --cr-cobalt-light: #3B82F6;
-  --cr-cobalt-bg: rgba(37, 99, 235, 0.12);
-  --cr-cobalt-border: rgba(59, 130, 246, 0.3);
-  
-  --cr-slate-muted: #64748B;
-  --cr-slate-bg: rgba(100, 116, 139, 0.12);
-  --cr-slate-border: rgba(148, 163, 184, 0.2);
+  /* Primary Brand Tokens (Modern Fintech Electric Blue Accent) */
+  --cr-primary: #0D5DF3;
+  --cr-primary-hover: #0B4FD1;
+  --cr-primary-light: #EFF6FF;
+  --cr-primary-border: #BFDBFE;
+  --cr-primary-glow: rgba(13, 93, 243, 0.35);
+
+  /* Core Palette */
+  --cr-black: #000000;
+  --cr-gray-950: #0B132B;
+  --cr-gray-900: #0F172A;
+  --cr-gray-800: #1E293B;
+  --cr-gray-700: #334155;
+  --cr-gray-600: #475569;
+  --cr-gray-500: #64748B;
+  --cr-gray-400: #94A3B8;
+  --cr-gray-300: #CBD5E1;
+  --cr-gray-200: #E2E8F0;
+  --cr-gray-100: #F1F5F9;
+  --cr-gray-50: #F8FAFC;
+  --cr-white: #FFFFFF;
+
+  /* Primary Surfaces */
+  --cr-surface-bg: #F4F6FB;       /* Soft Light Gray-Blue Primary Canvas */
+  --cr-panel-bg: #FFFFFF;         /* Crisp White Card & Panel Surface */
+  --cr-panel-card: #FFFFFF;       /* Card Surface */
+  --cr-navy-mid: #FFFFFF;         /* Header Background */
+  --cr-navy-dark: #FFFFFF;        /* Sidebar Background */
+  --cr-navy-surface: #F1F5F9;     /* Light Surface Hover State */
+  --cr-navy-border: #E2E8F0;      /* Header / Sidebar Subtle Dividers */
+
+  /* Neural Analysis Console Surface */
+  --cr-neural-bg: #0B132B;
+  --cr-neural-surface: #0F172A;
+  --cr-neural-border: #1E293B;
+  --cr-neural-text: #E2E8F0;
+  --cr-neural-blue: #0D5DF3;
+
+  /* Borders & Dividers */
+  --cr-border-subtle: #E2E8F0;
+  --cr-border-medium: #CBD5E1;
+  --cr-border-strong: #0F172A;
+  --cr-border-highlight: #0D5DF3;
+
+  /* Semantic Financial Status Badge Colors */
+  /* Verified Active: Soft Mint / Emerald Pill */
+  --cr-verified-bg: #E6F4EA;
+  --cr-verified-text: #059669;
+  --cr-verified-border: #A7F3D0;
+
+  /* Pending Confirmation: Soft Peach / Rose Pill */
+  --cr-pending-bg: #FEF2F2;
+  --cr-pending-text: #DC2626;
+  --cr-pending-border: #FECACA;
+
+  /* Agent Active: Soft Ice Blue Pill */
+  --cr-agent-bg: #EFF6FF;
+  --cr-agent-text: #2563EB;
+  --cr-agent-border: #BFDBFE;
+
+  /* CreditRoots Certified Dark Forest Badge */
+  --cr-certified-dark-bg: #064E3B;
+  --cr-certified-dark-text: #34D399;
+  --cr-certified-dark-border: #047857;
+
+  /* Certified Standard Pill */
+  --cr-certified-bg: #E6F4EA;
+  --cr-certified-text: #059669;
+  --cr-certified-border: #A7F3D0;
+
+  /* Investigation / Review Pill */
+  --cr-investigation-bg: #F1F5F9;
+  --cr-investigation-text: #0F172A;
+  --cr-investigation-border: #CBD5E1;
+
+  /* Disputed / Escalated Danger Pill */
+  --cr-escalated-bg: #FEF2F2;
+  --cr-escalated-text: #DC2626;
+  --cr-escalated-border: #FECACA;
+
+  /* Risk Tiers */
+  --cr-low-risk-bg: #E6F4EA;
+  --cr-low-risk-text: #059669;
+  --cr-low-risk-border: #A7F3D0;
+
+  --cr-high-risk-bg: #FEF2F2;
+  --cr-high-risk-text: #DC2626;
+  --cr-high-risk-border: #FECACA;
 
   /* Text Colors */
-  --cr-text-primary: #F8FAFC;
-  --cr-text-secondary: #94A3B8;
+  --cr-text-primary: #0F172A;
+  --cr-text-secondary: #475569;
   --cr-text-tertiary: #64748B;
-  --cr-text-inverse: #0F172A;
-  
+  --cr-text-inverse: #FFFFFF;
+  --cr-text-brand: #0D5DF3;
+
   /* Typography */
-  --cr-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --cr-font-mono: 'IBM Plex Mono', monospace;
+  --cr-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --cr-font-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+
+  /* Border Radii */
+  --cr-radius-sm: 6px;
+  --cr-radius-md: 10px;
+  --cr-radius-lg: 14px;
+  --cr-radius-xl: 18px;
+  --cr-radius-full: 9999px;
+
+  /* Shadows & Elevations */
+  --cr-card-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  --cr-card-shadow-hover: 0 6px 16px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --cr-btn-shadow: 0 4px 12px 0 rgba(13, 93, 243, 0.28);
 
   /* Focus & Focus Outline */
-  --cr-focus-ring: 0 0 0 2px #3B82F6;
+  --cr-focus-ring: 0 0 0 2px rgba(13, 93, 243, 0.4);
 }
+
+

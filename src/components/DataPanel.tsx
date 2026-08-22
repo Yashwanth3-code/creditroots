@@ -20,7 +20,7 @@ export const DataPanel: React.FC<DataPanelProps> = ({
     <aside className="cr-data-panel" aria-label="Credit Inspector Panel">
       <div className="cr-data-panel-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <SlidersHorizontal size={13} color="var(--cr-cobalt-light)" />
+          <SlidersHorizontal size={13} />
           <span className="cr-data-panel-title">{title}</span>
         </div>
         {onClose && (

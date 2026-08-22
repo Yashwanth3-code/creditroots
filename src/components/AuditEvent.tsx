@@ -22,7 +22,7 @@ export const AuditEvent: React.FC<AuditEventProps> = ({
 }) => {
   return (
     <div className="cr-audit-event">
-      <div style={{ marginTop: 2, color: 'var(--cr-cobalt-light)' }}>
+      <div style={{ marginTop: 2, color: '#000000' }}>
         <Terminal size={14} />
       </div>
       <div className="cr-audit-body">

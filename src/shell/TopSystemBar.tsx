@@ -1,16 +1,20 @@
 import React from 'react';
-import { Search, Bell, UserCheck, Menu, X } from 'lucide-react';
+import { Search, Bell, UserCheck, Menu, X, PanelRight, Shield } from 'lucide-react';
 
 interface TopSystemBarProps {
   onSearchChange?: (query: string) => void;
   isMobileMenuOpen: boolean;
   onToggleMobileMenu: () => void;
+  isDataPanelOpen?: boolean;
+  onToggleDataPanel?: () => void;
 }
 
 export const TopSystemBar: React.FC<TopSystemBarProps> = ({
   onSearchChange,
   isMobileMenuOpen,
-  onToggleMobileMenu
+  onToggleMobileMenu,
+  isDataPanelOpen,
+  onToggleDataPanel
 }) => {
   return (
     <header className="cr-top-bar" aria-label="Banking System Header">
@@ -23,11 +27,27 @@ export const TopSystemBar: React.FC<TopSystemBarProps> = ({
           {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
 
-        <div className="cr-brand-logo">
-          <div className="cr-brand-logo-mark">CR</div>
-          <span>CREDITROOTS</span>
+        <div className="cr-brand-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div style={{
+            width: 30,
+            height: 30,
+            borderRadius: 8,
+            backgroundColor: 'var(--cr-primary)',
+            color: '#FFFFFF',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 2px 6px rgba(13, 93, 243, 0.35)'
+          }}>
+            <Shield size={18} />
+          </div>
+          <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', fontFamily: 'var(--cr-font-sans)' }}>
+            CreditRoots
+          </span>
         </div>
-        <span className="cr-sub-brand">VERIFICATION NETWORK</span>
+        <span className="cr-sub-brand" style={{ color: 'var(--cr-text-tertiary)', fontSize: '0.68rem', fontWeight: 700 }}>
+          UNDERWRITING TERMINAL
+        </span>
       </div>
 
       <div className="cr-system-meta">
@@ -41,9 +61,9 @@ export const TopSystemBar: React.FC<TopSystemBarProps> = ({
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
         <div className="cr-global-search">
-          <Search size={13} className="cr-search-icon" />
+          <Search size={14} className="cr-search-icon" />
           <input 
             type="text"
             placeholder="Search borrower, transaction, lender ID..."
@@ -52,13 +72,25 @@ export const TopSystemBar: React.FC<TopSystemBarProps> = ({
           />
         </div>
 
+        {onToggleDataPanel && (
+          <button 
+            className={`cr-btn ${isDataPanelOpen ? 'cr-btn-primary' : 'cr-btn-outline'}`}
+            onClick={onToggleDataPanel}
+            style={{ fontSize: '0.68rem', padding: '4px 10px', height: '32px' }}
+            title={isDataPanelOpen ? "Close Credit Inspector" : "Open Credit Inspector"}
+          >
+            <PanelRight size={13} />
+            <span>INSPECTOR</span>
+          </button>
+        )}
+
         <button 
           style={{
             background: 'none',
             border: 'none',
             color: 'var(--cr-text-secondary)',
             cursor: 'pointer',
-            padding: 4,
+            padding: 6,
             display: 'flex',
             alignItems: 'center',
             position: 'relative'
@@ -68,12 +100,12 @@ export const TopSystemBar: React.FC<TopSystemBarProps> = ({
           <Bell size={16} />
           <span style={{
             position: 'absolute',
-            top: 2,
-            right: 2,
+            top: 4,
+            right: 4,
             width: 6,
             height: 6,
             borderRadius: '50%',
-            backgroundColor: 'var(--cr-cobalt-light)'
+            backgroundColor: '#000000'
           }} />
         </button>
 
@@ -90,3 +122,4 @@ export const TopSystemBar: React.FC<TopSystemBarProps> = ({
     </header>
   );
 };
+

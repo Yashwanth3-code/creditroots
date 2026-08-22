@@ -105,8 +105,8 @@ export const App: React.FC = () => {
 
       case 'verification': return <VerificationView />;
       case 'evidence': return <EvidenceView />;
-      case 'borrowers': return <BorrowersView />;
-      case 'lenders': return <LendersView />;
+      case 'borrowers': return <BorrowersView onSelectTransaction={handleSelectTransaction} />;
+      case 'lenders': return <LendersView onSelectTransaction={handleSelectTransaction} />;
       case 'risk_fraud': return <RiskFraudView />;
       case 'credit_records': return <CreditRecordsView />;
       case 'consents': return <ConsentsView />;
@@ -128,6 +128,8 @@ export const App: React.FC = () => {
         onSearchChange={setSearchQuery}
         isMobileMenuOpen={isMobileMenuOpen}
         onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        isDataPanelOpen={isDataPanelOpen}
+        onToggleDataPanel={() => setIsDataPanelOpen(!isDataPanelOpen)}
       />
 
       {/* Main Body Container */}
@@ -151,19 +153,20 @@ export const App: React.FC = () => {
           <div className="cr-content-stage">
             {searchQuery && (
               <div style={{ 
-                backgroundColor: 'var(--cr-navy-surface)', 
-                border: '1px solid var(--cr-cobalt-border)', 
-                padding: '6px 12px', 
-                borderRadius: 3, 
+                backgroundColor: '#F1F5F9', 
+                border: '1px solid #CBD5E1', 
+                padding: '8px 14px', 
+                borderRadius: 6, 
                 fontSize: '0.75rem',
                 fontFamily: 'var(--cr-font-mono)',
-                color: 'var(--cr-cobalt-light)',
+                color: '#0F172A',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between'
+                justifyContent: 'space-between',
+                fontWeight: 600
               }}>
                 <span>GLOBAL SEARCH QUERY: "{searchQuery}"</span>
-                <span style={{ fontSize: '0.65rem', color: 'var(--cr-text-tertiary)' }}>Filtering Network Records</span>
+                <span style={{ fontSize: '0.68rem', color: '#64748B' }}>Filtering Network Records</span>
               </div>
             )}
 
@@ -178,40 +181,40 @@ export const App: React.FC = () => {
           onClose={() => setIsDataPanelOpen(false)}
         >
           {inspectedTx ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ 
                 display: 'flex', 
                 alignItems: 'center', 
                 justifyContent: 'space-between',
-                paddingBottom: '0.5rem',
+                paddingBottom: '0.6rem',
                 borderBottom: '1px solid var(--cr-border-subtle)'
               }}>
-                <span style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>INSPECTING ITEM</span>
+                <span style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', fontWeight: 700 }}>INSPECTING ITEM</span>
                 <FinancialStatusBadge status={inspectedTx.status === 'CERTIFIED' ? 'CERTIFIED' : 'VERIFIED'} />
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{inspectedTx.id} — {inspectedTx.borrowerName}</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800 }}>{inspectedTx.id} — {inspectedTx.borrowerName}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <TransactionID id={inspectedTx.id} onSelect={handleSelectTransaction} />
                   <TransactionAmount amount={inspectedTx.amount} mode={inspectedTx.type === 'REPAYMENT' ? 'positive' : 'neutral'} />
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem' }}>
-                  <span style={{ color: 'var(--cr-text-secondary)' }}>EVIDENCE TYPE</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem' }}>
+                  <span style={{ color: 'var(--cr-text-secondary)', fontWeight: 600 }}>EVIDENCE TYPE</span>
                   <EvidenceBadge evidenceClass="INFORMAL_MEMO" />
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', alignItems: 'center' }}>
-                  <span style={{ color: 'var(--cr-text-secondary)' }}>RISK LEVEL</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', alignItems: 'center' }}>
+                  <span style={{ color: 'var(--cr-text-secondary)', fontWeight: 600 }}>RISK LEVEL</span>
                   <RiskIndicator level={inspectedTx.status === 'CONFLICT_DETECTED' ? 'HIGH' : 'LOW'} score={14} />
                 </div>
 
                 {inspectedBalance && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, backgroundColor: 'var(--cr-navy-mid)', padding: '6px 8px', borderRadius: 3, border: '1px solid var(--cr-border-subtle)' }}>
-                    <span style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)' }}>OUTSTANDING BALANCE</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, backgroundColor: '#F8FAFC', padding: '8px 10px', borderRadius: 6, border: '1px solid var(--cr-border-subtle)' }}>
+                    <span style={{ fontSize: '0.65rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', fontWeight: 700 }}>OUTSTANDING BALANCE</span>
                     <TransactionAmount amount={inspectedBalance.outstandingBalance} mode={inspectedBalance.outstandingBalance > 0 ? 'negative' : 'positive'} />
                   </div>
                 )}
