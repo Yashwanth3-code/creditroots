@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { SectionHeader } from '../components/SectionHeader';
 import { MonochromeAreaGraph } from '../components/charts/MonochromeAreaGraph';
 import { ActionButton } from '../components/ActionButton';
+import { useCountUp } from '../utils/animation';
 import { FileCode2, Download, ShieldCheck, CheckCircle2, Award } from 'lucide-react';
 
 export const CreditRecordsView: React.FC = () => {
@@ -43,11 +44,15 @@ export const CreditRecordsView: React.FC = () => {
       id: 'CP-2026-8803',
       borrowerName: 'Amit Patel (Apex Dairy Logistics)',
       issuedDate: '2026-01-28',
-      score: 760,
-      hash: '3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b',
-      coverage: '₹95,000 Verified History'
+      score: 740,
+      hash: '9f83c6051a147384594193d403664f3feed73a1e917d2994408c72f2b963d39e',
+      coverage: '₹1,20,000 Verified History'
     }
   ];
+
+  const animScore = useCountUp('785 SCORE', 750, 40);
+  const animPassports = useCountUp('28 CERTIFICATES', 750, 80);
+  const animSLA = useCountUp('90 DAYS', 750, 120);
 
   const handleDownload = (passportId: string) => {
     setDownloadSuccess(`Credit Passport certificate for ${passportId} generated & cryptographic signature verified.`);
@@ -85,28 +90,28 @@ export const CreditRecordsView: React.FC = () => {
       )}
 
       {/* Summary KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1.25rem' }}>
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>COMPOSITE CREDIT INDEX</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>785 SCORE</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{animScore}</div>
           <div style={{ fontSize: '0.72rem', color: '#059669', fontWeight: 700 }}>● Upward Trajectory (+105 Pts since Q1 2025)</div>
         </div>
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>ISSUED PASSPORTS</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>28 CERTIFICATES</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{animPassports}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● Cryptographically SHA-256 Validated</div>
         </div>
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>PASSPORT RENEWAL SLA</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>90 DAYS</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{animSLA}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● Automatic AA token refresh enabled</div>
         </div>
       </div>
 
       {/* 2-Column Analytics Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1.5rem' }}>
         {/* Card 1: Historical Trajectory */}
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-xl)', padding: '1.5rem', boxShadow: 'var(--cr-card-shadow)' }}>
           <MonochromeAreaGraph

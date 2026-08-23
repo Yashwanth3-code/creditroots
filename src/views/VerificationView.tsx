@@ -3,6 +3,7 @@ import { ActionButton } from '../components/ActionButton';
 import { verificationAgentService } from '../services/verificationAgentService';
 import { transactionService } from '../services/transactionService';
 import { VerificationJob } from '../types/evidence';
+import { useCountUp } from '../utils/animation';
 import { 
   Cpu, 
   CheckCircle2, 
@@ -71,7 +72,8 @@ export const VerificationView: React.FC = () => {
     ? `Case CR-${activeJob.transactionId.replace(/[^0-9]/g, '') || '10482'}` 
     : 'Case CR-10482';
 
-  const confidenceScore = activeJob ? Math.round(activeJob.overallConfidenceScore) : 94;
+  const rawConfidence = activeJob ? Math.round(activeJob.overallConfidenceScore) : 94;
+  const animatedConfidence = useCountUp(`${rawConfidence}%`, 750, 40);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -483,7 +485,7 @@ Hash verify: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852`}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 4 }}>
                   <span style={{ fontSize: '2.4rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
-                    {confidenceScore}%
+                    {animatedConfidence}
                   </span>
                   <span style={{
                     backgroundColor: 'var(--cr-primary-light)',

@@ -7,6 +7,7 @@ import { ActionButton } from '../components/ActionButton';
 import { MonochromeDonutChart } from '../components/charts/MonochromeDonutChart';
 import { MonochromeBarChart } from '../components/charts/MonochromeBarChart';
 import { DEMO_EVIDENCE_DOCS } from '../data/evidence';
+import { useCountUp } from '../utils/animation';
 import { Upload, Key, Search } from 'lucide-react';
 
 export const EvidenceView: React.FC = () => {
@@ -57,6 +58,10 @@ export const EvidenceView: React.FC = () => {
   const avgAuthenticity = (allDocs.reduce((sum, d) => sum + d.ocrConfidence, 0) / allDocs.length).toFixed(1);
   const totalCoveredAmount = allDocs.reduce((sum, d) => sum + (d.extractedAmount || 0), 0);
 
+  const animArtifactCount = useCountUp(`${allDocs.length} ARTIFACTS`, 750, 40);
+  const animPassRate = useCountUp(`${avgAuthenticity}%`, 750, 80);
+  const animCoveredAmount = useCountUp(`₹${totalCoveredAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, 750, 120);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <SectionHeader 
@@ -68,23 +73,23 @@ export const EvidenceView: React.FC = () => {
       />
 
       {/* Summary KPI Metrics */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1.25rem' }}>
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>INDEXED EVIDENCE FILES</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{allDocs.length} ARTIFACTS</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{animArtifactCount}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● 100% Cryptographically Hash Signed</div>
         </div>
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>AUTHENTICITY PASS RATE</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#059669', fontFamily: 'var(--cr-font-sans)' }}>{avgAuthenticity}%</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#059669', fontFamily: 'var(--cr-font-sans)' }}>{animPassRate}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● OCR & Bank Reconciliation Validated</div>
         </div>
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>COVERED LOAN EXPOSURE</div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>
-            ₹{totalCoveredAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+            {animCoveredAmount}
           </div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● Cross-referenced against 5 Borrowers</div>
         </div>
@@ -93,7 +98,7 @@ export const EvidenceView: React.FC = () => {
       {/* 2-Column Analytics Grid */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
         gap: '1.5rem'
       }}>
         {/* Card 1: Evidence Distribution Donut */}
@@ -180,7 +185,7 @@ export const EvidenceView: React.FC = () => {
       {/* Indexed Document Vault Cards */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
         gap: '1.25rem'
       }}>
         {filteredDocs.map(doc => {

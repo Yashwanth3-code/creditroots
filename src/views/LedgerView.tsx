@@ -9,6 +9,7 @@ import { FinancialStatusBadge } from '../components/FinancialStatusBadge';
 import { EvidenceBadge } from '../components/EvidenceBadge';
 import { VerificationStatus } from '../components/VerificationStatus';
 import { ActionButton } from '../components/ActionButton';
+import { useCountUp } from '../utils/animation';
 import { 
   Search, 
   Calendar, 
@@ -58,9 +59,9 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
       }, 0);
   }, [allTransactions]);
 
-  const formattedTotalOutstanding = new Intl.NumberFormat('en-IN', {
+  const animatedTotalOutstanding = useCountUp(`₹${new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 0
-  }).format(totalOutstanding);
+  }).format(totalOutstanding)}`, 750, 40);
 
   const filteredTransactions = useMemo(() => {
     return allTransactions
@@ -246,7 +247,7 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
           letterSpacing: '-0.02em',
           lineHeight: 1.1
         }}>
-          ₹{formattedTotalOutstanding}
+          {animatedTotalOutstanding}
         </div>
       </div>
 

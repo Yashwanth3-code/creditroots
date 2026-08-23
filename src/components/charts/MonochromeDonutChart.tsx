@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useEntranceProgress, useCountUp } from '../../utils/animation';
 
 export interface DonutSegment {
   label: string;
@@ -21,27 +22,31 @@ export const MonochromeDonutChart: React.FC<MonochromeDonutChartProps> = ({
   centerLabel,
   centerValue
 }) => {
-  const total = data.reduce((sum, item) => sum + item.value, 0);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const animProgress = useEntranceProgress(800, 60);
+  const animatedCenterValue = useCountUp(centerValue || '', 750, 80);
+
+  const total = data.reduce((sum, item) => sum + item.value, 0) || 1;
   const strokeWidth = 24;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
-  // Monochrome fills
+  // Modern institutional palette (Navy, Primary Royal Blue, Slate, Soft Gray)
   const getFill = (index: number, pattern?: string) => {
     if (pattern === 'striped') return 'url(#stripes)';
-    const palette = ['#000000', '#444444', '#888888', '#CCCCCC', '#E5E5E7'];
+    const palette = ['#0F172A', '#0D5DF3', '#64748B', '#94A3B8', '#CBD5E1'];
     return palette[index % palette.length];
   };
 
   let cumulativeAngle = 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', width: '100%' }}>
       {title && (
         <div style={{
           fontFamily: 'var(--cr-font-mono)',
-          fontSize: '0.68rem',
-          fontWeight: 700,
+          fontSize: '0.72rem',
+          fontWeight: 800,
           letterSpacing: '0.08em',
           textTransform: 'uppercase',
           color: 'var(--cr-text-secondary)'
@@ -50,31 +55,34 @@ export const MonochromeDonutChart: React.FC<MonochromeDonutChartProps> = ({
         </div>
       )}
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
           <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
             <defs>
               <pattern id="stripes" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-                <line x1="0" y1="0" x2="0" y2="6" stroke="#000000" strokeWidth="2.5" />
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#0D5DF3" strokeWidth="2.5" />
                 <line x1="3" y1="0" x2="3" y2="6" stroke="#FFFFFF" strokeWidth="2.5" />
               </pattern>
             </defs>
 
-            {/* Base circle background */}
+            {/* Base circle track */}
             <circle
               cx={size / 2}
               cy={size / 2}
               r={radius}
               fill="none"
-              stroke="#E5E5E7"
+              stroke="#F1F5F9"
               strokeWidth={strokeWidth}
             />
 
             {data.map((item, index) => {
               if (item.value === 0) return null;
-              const strokeDasharray = `${(item.value / total) * circumference} ${circumference}`;
-              const strokeDashoffset = -cumulativeAngle;
+              const segmentLength = (item.value / total) * circumference * animProgress;
+              const strokeDasharray = `${segmentLength} ${circumference}`;
+              const strokeDashoffset = -cumulativeAngle * animProgress;
               cumulativeAngle += (item.value / total) * circumference;
+
+              const isHovered = hoveredIdx === index;
 
               return (
                 <circle
@@ -84,11 +92,17 @@ export const MonochromeDonutChart: React.FC<MonochromeDonutChartProps> = ({
                   r={radius}
                   fill="none"
                   stroke={getFill(index, item.pattern)}
-                  strokeWidth={strokeWidth}
+                  strokeWidth={isHovered ? strokeWidth + 4 : strokeWidth}
                   strokeDasharray={strokeDasharray}
                   strokeDashoffset={strokeDashoffset}
                   transform={`rotate(-90 ${size / 2} ${size / 2})`}
-                  style={{ transition: 'all 0.3s ease' }}
+                  style={{
+                    cursor: 'pointer',
+                    transition: 'stroke-width 0.2s ease, opacity 0.2s ease',
+                    opacity: hoveredIdx !== null && !isHovered ? 0.6 : 1
+                  }}
+                  onMouseEnter={() => setHoveredIdx(index)}
+                  onMouseLeave={() => setHoveredIdx(null)}
                 />
               );
             })}
@@ -109,12 +123,12 @@ export const MonochromeDonutChart: React.FC<MonochromeDonutChartProps> = ({
               pointerEvents: 'none'
             }}>
               {centerValue && (
-                <span style={{ fontFamily: 'var(--cr-font-mono)', fontSize: '1.05rem', fontWeight: 800, color: '#000000' }}>
-                  {centerValue}
+                <span style={{ fontFamily: 'var(--cr-font-sans)', fontSize: '1.25rem', fontWeight: 900, color: '#0F172A', lineHeight: 1.1 }}>
+                  {animatedCenterValue}
                 </span>
               )}
               {centerLabel && (
-                <span style={{ fontSize: '0.6rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '0.62rem', fontFamily: 'var(--cr-font-mono)', color: 'var(--cr-text-tertiary)', textTransform: 'uppercase', fontWeight: 700, marginTop: 2 }}>
                   {centerLabel}
                 </span>
               )}
@@ -123,23 +137,42 @@ export const MonochromeDonutChart: React.FC<MonochromeDonutChartProps> = ({
         </div>
 
         {/* Legend */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1, minWidth: '130px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1, minWidth: '150px' }}>
           {data.map((item, index) => {
             const percentage = Math.round((item.value / total) * 100) || 0;
+            const isHovered = hoveredIdx === index;
+
             return (
-              <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <div 
+                key={index} 
+                onMouseEnter={() => setHoveredIdx(index)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'space-between', 
+                  fontSize: '0.74rem',
+                  padding: '3px 6px',
+                  borderRadius: 6,
+                  backgroundColor: isHovered ? 'var(--cr-primary-light)' : 'transparent',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <div style={{
                     width: 10,
                     height: 10,
-                    borderRadius: 2,
+                    borderRadius: 3,
                     backgroundColor: item.pattern === 'striped' ? undefined : getFill(index),
-                    background: item.pattern === 'striped' ? 'repeating-linear-gradient(45deg, #000, #000 2px, #fff 2px, #fff 4px)' : undefined,
-                    border: '1px solid #000000'
+                    background: item.pattern === 'striped' ? 'repeating-linear-gradient(45deg, #0D5DF3, #0D5DF3 2px, #fff 2px, #fff 4px)' : undefined,
+                    border: '1px solid rgba(0,0,0,0.15)'
                   }} />
-                  <span style={{ color: 'var(--cr-text-secondary)', fontWeight: 500 }}>{item.label}</span>
+                  <span style={{ color: isHovered ? 'var(--cr-primary)' : 'var(--cr-text-secondary)', fontWeight: isHovered ? 700 : 500 }}>
+                    {item.label}
+                  </span>
                 </div>
-                <span style={{ fontFamily: 'var(--cr-font-mono)', fontWeight: 700, color: '#000000' }}>
+                <span style={{ fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: isHovered ? 'var(--cr-primary)' : '#0F172A' }}>
                   {percentage}% ({item.value})
                 </span>
               </div>

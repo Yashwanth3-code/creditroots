@@ -3,6 +3,7 @@ import { SectionHeader } from '../components/SectionHeader';
 import { AuditEvent } from '../components/AuditEvent';
 import { ActionButton } from '../components/ActionButton';
 import { auditService } from '../services/auditService';
+import { useCountUp } from '../utils/animation';
 import { Download, Key, ShieldCheck } from 'lucide-react';
 
 export const AuditView: React.FC = () => {
@@ -19,6 +20,9 @@ export const AuditView: React.FC = () => {
     downloadAnchor.remove();
   };
 
+  const animBlockHeight = useCountUp(`#${184000 + auditEvents.length}`, 750, 40);
+  const animLogsCount = useCountUp(`${auditEvents.length} LOGS`, 750, 80);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <SectionHeader 
@@ -32,7 +36,7 @@ export const AuditView: React.FC = () => {
       />
 
       {/* Summary Key Audit Metrics */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1.25rem' }}>
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>LEDGER INTEGRITY STATUS</div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#059669', fontFamily: 'var(--cr-font-sans)', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -43,13 +47,13 @@ export const AuditView: React.FC = () => {
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>MERKLE BLOCK HEIGHT</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>#{184000 + auditEvents.length}</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{animBlockHeight}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● Zero Tamper Collisions Recorded</div>
         </div>
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>RECORDED AUDIT EVENTS</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{auditEvents.length} LOGS</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{animLogsCount}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● Fully Auditable by External Regulatory Nodes</div>
         </div>
       </div>

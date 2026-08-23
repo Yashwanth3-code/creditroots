@@ -3,6 +3,7 @@ import { SectionHeader } from '../components/SectionHeader';
 import { MonochromeDonutChart } from '../components/charts/MonochromeDonutChart';
 import { FinancialStatusBadge } from '../components/FinancialStatusBadge';
 import { ActionButton } from '../components/ActionButton';
+import { useCountUp } from '../utils/animation';
 import { ShieldAlert, AlertOctagon } from 'lucide-react';
 
 export const RiskFraudView: React.FC = () => {
@@ -11,6 +12,10 @@ export const RiskFraudView: React.FC = () => {
     { label: 'COUNTERPARTY DISCREPANCY', value: 3, pattern: 'dark-gray' as const },
     { label: 'DUPLICATE INVOICE DIGEST', value: 1, pattern: 'striped' as const }
   ];
+
+  const animExposure = useCountUp('₹3,20,000', 750, 40);
+  const animAnomalyRate = useCountUp('2.1%', 750, 80);
+  const animResolved = useCountUp('14 CASES', 750, 120);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -23,28 +28,28 @@ export const RiskFraudView: React.FC = () => {
       />
 
       {/* Summary KPI Metrics */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1.25rem' }}>
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>FLAGGED RISK EXPOSURE</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#DC2626', fontFamily: 'var(--cr-font-sans)' }}>₹3,20,000</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#DC2626', fontFamily: 'var(--cr-font-sans)' }}>{animExposure}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● 2 Active disputes require analyst desk review</div>
         </div>
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>PORTFOLIO ANOMALY RATE</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#059669', fontFamily: 'var(--cr-font-sans)' }}>2.1%</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#059669', fontFamily: 'var(--cr-font-sans)' }}>{animAnomalyRate}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● Well within risk tolerance threshold (&lt; 5.0%)</div>
         </div>
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>RESOLVED CONFLICTS</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>14 CASES</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{animResolved}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● 100% Reconciled with signed evidence</div>
         </div>
       </div>
 
       {/* 2-Column Analytics Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1.5rem' }}>
         {/* Card 1: Conflict Anomaly Donut */}
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-xl)', padding: '1.5rem', boxShadow: 'var(--cr-card-shadow)' }}>
           <MonochromeDonutChart

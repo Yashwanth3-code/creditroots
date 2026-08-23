@@ -7,6 +7,7 @@ import { TransactionID } from '../components/TransactionID';
 import { TransactionAmount } from '../components/TransactionAmount';
 import { EvidenceBadge } from '../components/EvidenceBadge';
 import { transactionService } from '../services/transactionService';
+import { useCountUp } from '../utils/animation';
 import { Building2, Plus, ChevronDown, ChevronUp, FileText, Search, ShieldCheck } from 'lucide-react';
 
 interface LendersViewProps {
@@ -42,6 +43,10 @@ export const LendersView: React.FC<LendersViewProps> = ({ onSelectTransaction })
     };
   }, [allLenders]);
 
+  const animNodeCount = useCountUp(`${portfolioStats.totalCount} NODES`, 750, 40);
+  const animDisbursed = useCountUp(`₹${portfolioStats.totalDisbursed.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, 750, 80);
+  const animTrustScore = useCountUp(`${portfolioStats.avgTrustScore}%`, 750, 120);
+
   // Dynamic Bar Chart Data from actual disbursements
   const chartData = useMemo(() => {
     return allLenders.map((l, index) => ({
@@ -72,17 +77,17 @@ export const LendersView: React.FC<LendersViewProps> = ({ onSelectTransaction })
       />
 
       {/* Summary Financial Telemetry KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1.25rem' }}>
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>REGISTERED LENDER NODES</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{portfolioStats.totalCount} NODES</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{animNodeCount}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>● 100% Institutional Token Authorization</div>
         </div>
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>CUMULATIVE DISBURSEMENT VOLUME</div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>
-            ₹{portfolioStats.totalDisbursed.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+            {animDisbursed}
           </div>
           <div style={{ fontSize: '0.72rem', color: '#059669', fontWeight: 700 }}>
             ● Capital Recovered: ₹{portfolioStats.totalRecovered.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -91,7 +96,7 @@ export const LendersView: React.FC<LendersViewProps> = ({ onSelectTransaction })
 
         <div style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--cr-border-subtle)', borderRadius: 'var(--cr-radius-lg)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'var(--cr-card-shadow)' }}>
           <div style={{ fontSize: '0.68rem', fontFamily: 'var(--cr-font-mono)', fontWeight: 800, color: 'var(--cr-text-tertiary)', letterSpacing: '0.08em' }}>AVERAGE NODE TRUST SCORE</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{portfolioStats.avgTrustScore}%</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>{animTrustScore}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--cr-text-secondary)', fontWeight: 600 }}>
             ● Outstanding Exposure: ₹{portfolioStats.totalExposure.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
           </div>

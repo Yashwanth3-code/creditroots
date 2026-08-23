@@ -8,6 +8,7 @@ import { TransactionID } from '../components/TransactionID';
 import { VerificationProgressTracker } from '../components/charts/VerificationProgressTracker';
 import { EvidenceNetworkGraph } from '../components/charts/EvidenceNetworkGraph';
 import { ActionButton } from '../components/ActionButton';
+import { useCountUp } from '../utils/animation';
 import { 
   ArrowLeft, 
   Building2, 
@@ -109,14 +110,16 @@ export const TransactionDetailView: React.FC<TransactionDetailViewProps> = ({
     }
   };
 
-  const formattedAmount = new Intl.NumberFormat('en-IN', {
+  const rawFormattedAmount = new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 0
   }).format(transaction.amount);
+  const formattedAmount = useCountUp(`₹${rawFormattedAmount}`, 750, 40);
 
   const monthlyPaymentAmount = Math.round(transaction.amount / 10);
-  const formattedMonthly = new Intl.NumberFormat('en-IN', {
+  const rawFormattedMonthly = new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 0
   }).format(monthlyPaymentAmount);
+  const formattedMonthly = useCountUp(`₹${rawFormattedMonthly}`, 750, 80);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
@@ -177,7 +180,7 @@ export const TransactionDetailView: React.FC<TransactionDetailViewProps> = ({
       {/* Main Container: 2-Column Responsive Layout */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
         gap: '1.5rem',
         alignItems: 'start'
       }}>
@@ -246,7 +249,7 @@ export const TransactionDetailView: React.FC<TransactionDetailViewProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--cr-text-secondary)', fontFamily: 'var(--cr-font-mono)' }}>Principal Amount</span>
                 <span style={{ fontSize: '1.4rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>
-                  ₹{formattedAmount}
+                  {formattedAmount}
                 </span>
               </div>
 
@@ -257,7 +260,7 @@ export const TransactionDetailView: React.FC<TransactionDetailViewProps> = ({
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--cr-text-secondary)', fontFamily: 'var(--cr-font-mono)' }}>Monthly Payment</span>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0F172A' }}>₹{formattedMonthly}/mo</span>
+                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0F172A' }}>{formattedMonthly}/mo</span>
               </div>
             </div>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Clock, ShieldCheck, FileCheck2, Database } from 'lucide-react';
+import { useEntranceProgress } from '../../utils/animation';
 
 export type PipelineStageKey = 'INGESTION' | 'EVIDENCE_MATCH' | 'CROSS_REFERENCE' | 'CERTIFICATION';
 
@@ -19,6 +20,8 @@ export const VerificationProgressTracker: React.FC<VerificationProgressTrackerPr
   currentStage,
   compact = false
 }) => {
+  const animProgress = useEntranceProgress(750, 40);
+
   const steps: Step[] = [
     { key: 'INGESTION', label: 'EVIDENCE INGESTION', subtext: 'SHA-256 Digest', icon: <Database size={13} /> },
     { key: 'EVIDENCE_MATCH', label: 'DOCUMENT MATCHING', subtext: 'OCR & Ledger Audit', icon: <FileCheck2 size={13} /> },
@@ -50,10 +53,11 @@ export const VerificationProgressTracker: React.FC<VerificationProgressTrackerPr
         justifyContent: 'space-between',
         position: 'relative',
         gap: '0.5rem',
-        padding: compact ? '0.5rem 0' : '0.85rem 1rem',
-        backgroundColor: compact ? 'transparent' : '#FAFAFB',
-        border: compact ? 'none' : '1px solid #121212',
-        borderRadius: 4
+        padding: compact ? '0.5rem 0' : '1rem 1.25rem',
+        backgroundColor: compact ? 'transparent' : 'var(--cr-gray-50)',
+        border: compact ? 'none' : '1px solid var(--cr-border-subtle)',
+        borderRadius: 'var(--cr-radius-lg)',
+        overflow: 'hidden'
       }}>
         {steps.map((step, idx) => {
           const isPassed = idx < activeIndex;
@@ -64,41 +68,43 @@ export const VerificationProgressTracker: React.FC<VerificationProgressTrackerPr
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.5rem',
+                gap: '0.65rem',
                 flex: 1,
-                opacity: idx > activeIndex ? 0.45 : 1
+                opacity: idx > activeIndex ? 0.45 : 1,
+                transition: 'opacity 0.3s ease'
               }}>
                 <div style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 4,
-                  backgroundColor: isPassed || isActive ? '#000000' : '#E5E5E7',
-                  color: isPassed || isActive ? '#FFFFFF' : '#444444',
+                  width: 32,
+                  height: 32,
+                  borderRadius: 10,
+                  backgroundColor: isPassed ? '#059669' : isActive ? 'var(--cr-primary)' : '#E2E8F0',
+                  color: isPassed || isActive ? '#FFFFFF' : '#64748B',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: '0.75rem',
-                  border: '1px solid #000000',
-                  flexShrink: 0
+                  fontWeight: 800,
+                  fontSize: '0.78rem',
+                  boxShadow: isActive ? '0 0 0 3px var(--cr-primary-light)' : 'none',
+                  flexShrink: 0,
+                  transition: 'all 0.25s ease'
                 }}>
-                  {isPassed ? <CheckCircle2 size={15} /> : step.icon}
+                  {isPassed ? <CheckCircle2 size={16} /> : step.icon}
                 </div>
 
                 {!compact && (
                   <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     <span style={{
-                      fontSize: '0.68rem',
+                      fontSize: '0.72rem',
                       fontFamily: 'var(--cr-font-mono)',
-                      fontWeight: isActive ? 800 : isPassed ? 700 : 500,
-                      color: isActive ? '#000000' : 'var(--cr-text-primary)',
+                      fontWeight: isActive ? 800 : isPassed ? 700 : 600,
+                      color: isActive ? 'var(--cr-primary)' : isPassed ? '#059669' : 'var(--cr-text-secondary)',
                       whiteSpace: 'nowrap',
                       textOverflow: 'ellipsis',
                       overflow: 'hidden'
                     }}>
                       {step.label}
                     </span>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--cr-text-tertiary)' }}>
+                    <span style={{ fontSize: '0.64rem', color: 'var(--cr-text-tertiary)' }}>
                       {step.subtext}
                     </span>
                   </div>
@@ -107,11 +113,25 @@ export const VerificationProgressTracker: React.FC<VerificationProgressTrackerPr
 
               {idx < steps.length - 1 && (
                 <div style={{
-                  height: 2,
+                  height: 3,
                   flex: compact ? 1 : 0.5,
-                  backgroundColor: idx < activeIndex ? '#000000' : '#D1D5DB',
-                  margin: '0 4px'
-                }} />
+                  backgroundColor: '#E2E8F0',
+                  margin: '0 4px',
+                  borderRadius: 2,
+                  position: 'relative',
+                  overflow: 'hidden'
+                }}>
+                  <div style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    bottom: 0,
+                    width: idx < activeIndex ? `${100 * animProgress}%` : '0%',
+                    backgroundColor: 'var(--cr-primary)',
+                    borderRadius: 2,
+                    transition: 'width 0.4s ease'
+                  }} />
+                </div>
               )}
             </React.Fragment>
           );

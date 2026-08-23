@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { transactionService } from '../services/transactionService';
+import { useCountUp } from '../utils/animation';
 import { 
   Building2, 
   Store, 
@@ -49,6 +50,14 @@ export const BorrowersView: React.FC<BorrowersViewProps> = ({ onSelectTransactio
   const formattedTotalDisbursed = activeBorrower 
     ? new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(activeBorrower.totalLoans) 
     : '1,85,000';
+
+  const animTotalCredit = useCountUp(`₹${formattedTotalDisbursed}`, 750, 40);
+  const animRepaymentRate = useCountUp(`${activeBorrower?.repaymentRate || 100}%`, 750, 80);
+  const animRiskScore = useCountUp(`${activeBorrower?.riskScore || 94}%`, 750, 120);
+  const recordsCount = (activeBorrower?.transactions?.length || 0) > 0 
+    ? (activeBorrower?.transactions?.length || 1) * 4 
+    : 27;
+  const animRecords = useCountUp(`${recordsCount}`, 750, 160);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -201,7 +210,7 @@ export const BorrowersView: React.FC<BorrowersViewProps> = ({ onSelectTransactio
           </div>
 
           {/* 4-Card Key Metrics Grid (Exact match to Reference Image 4) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '1rem' }}>
             {/* Card 1: Total Verified Credit */}
             <div style={{
               backgroundColor: '#FFFFFF',
@@ -218,7 +227,7 @@ export const BorrowersView: React.FC<BorrowersViewProps> = ({ onSelectTransactio
                 <span>TOTAL VERIFIED CREDIT</span>
               </div>
               <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>
-                ₹{formattedTotalDisbursed}
+                {animTotalCredit}
               </div>
             </div>
 
@@ -239,7 +248,7 @@ export const BorrowersView: React.FC<BorrowersViewProps> = ({ onSelectTransactio
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                 <span style={{ fontSize: '1.5rem', fontWeight: 900, color: '#059669', fontFamily: 'var(--cr-font-sans)' }}>
-                  {activeBorrower.repaymentRate}%
+                  {animRepaymentRate}
                 </span>
                 <span style={{ fontSize: '0.74rem', color: 'var(--cr-text-secondary)', fontWeight: 700 }}>
                   On Time
@@ -263,7 +272,7 @@ export const BorrowersView: React.FC<BorrowersViewProps> = ({ onSelectTransactio
                 <span>AI CONFIDENCE SCORE</span>
               </div>
               <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>
-                {activeBorrower.riskScore}%
+                {animRiskScore}
               </div>
             </div>
 
@@ -283,7 +292,7 @@ export const BorrowersView: React.FC<BorrowersViewProps> = ({ onSelectTransactio
                 <span>VERIFIED RECORDS</span>
               </div>
               <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', fontFamily: 'var(--cr-font-sans)' }}>
-                {activeBorrower.transactions.length > 0 ? activeBorrower.transactions.length * 4 : 27}
+                {animRecords}
               </div>
             </div>
           </div>

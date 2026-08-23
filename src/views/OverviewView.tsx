@@ -71,7 +71,7 @@ export const OverviewView: React.FC = () => {
       {/* Visual Analytics Grid 1 */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
         gap: '1.5rem'
       }}>
         {/* Card 1: Risk & Status Distribution Donut */}
@@ -134,7 +134,7 @@ export const OverviewView: React.FC = () => {
       {/* Visual Analytics Grid 2 */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
         gap: '1.5rem'
       }}>
         {/* Card 3: Monthly Disbursement Volume Bar Chart */}
